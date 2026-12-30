@@ -64,5 +64,14 @@ export function drawMarblesBoard(ctx:CanvasRenderingContext2D,marbles:Marble[],v
     else {ctx.strokeStyle='#f3fffa';ctx.lineWidth=3;ctx.beginPath();if(view.player===0){ctx.arc(m.x,m.y,m.radius*.55,.2,Math.PI*1.7);}else{const r=m.radius*.48;ctx.moveTo(m.x-r,m.y-r);ctx.lineTo(m.x+r,m.y+r);ctx.moveTo(m.x+r,m.y-r);ctx.lineTo(m.x-r,m.y+r);}ctx.stroke();}
     ctx.restore();
   }
-  ctx.fillStyle='#345548';ctx.font='600 20px system-ui';ctx.textAlign='center';ctx.fillText(t(view.positioning?'Slide along the launch line':'Pull back to aim and release'),W/2,H-12);ctx.textAlign='start';
+  // Caption sits clear of the mosaic border (diamonds centred on H-12):
+  // baseline at H-44 with a soft pill behind it, at any display size.
+  const caption=t(view.positioning?'Slide along the launch line':'Pull back to aim and release');
+  ctx.font='600 20px system-ui';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  const captionWidth=ctx.measureText(caption).width;
+  ctx.fillStyle='#fff8e6cc';ctx.beginPath();
+  if(typeof ctx.roundRect==='function')ctx.roundRect(W/2-captionWidth/2-16,H-72,captionWidth+32,40,20);
+  else ctx.rect(W/2-captionWidth/2-16,H-72,captionWidth+32,40);
+  ctx.fill();
+  ctx.fillStyle='#345548';ctx.fillText(caption,W/2,H-44);ctx.textAlign='start';
 }

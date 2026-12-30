@@ -1042,3 +1042,34 @@ html[data-large-text="true"] #root .ready-level-picker button { flex-basis: 104p
    does — so the narrow sidebar is not double-padded. */
 #root .turn-handover { padding: 0; width: 100%; }
 #root .marble-ready-card { width: 100%; }
+
+/* Difficulty labels, final fix: an earlier
+   ".measured-game-layout .turn-handover button { white-space:normal }"
+   rule outranked the nowrap opt-out, and "flex:1" (basis 0) squeezed
+   three buttons into the narrow sidebar, so "Medium"/"Difficult"
+   broke mid-word. Give each button a real minimum basis and let the
+   row wrap (2 + 1 in the sidebar, 3 across when there is room).
+   Basis is in rem so Larger text wraps earlier instead of squeezing.
+   Applies to Marbles + Pick-Up Sticks ready pickers, the shared
+   DifficultyPicker, and the Challenge level picker. */
+#root .game-page .measured-game-layout .turn-handover .ready-level-picker,
+#root .ready-level-picker,
+#root .premium-difficulty-options,
+#root .challenge-player-count {
+  display: flex; flex-wrap: wrap; gap: 8px; width: 100%;
+  box-sizing: border-box;
+}
+#root .game-page .measured-game-layout .turn-handover .ready-level-picker button,
+#root .ready-level-picker button,
+#root .premium-difficulty-options .difficulty-choice,
+#root .challenge-player-count button {
+  flex: 1 1 6.5rem; min-width: min(6.5rem, 100%); width: auto;
+  padding: 10px 8px; box-sizing: border-box;
+  white-space: nowrap; overflow-wrap: normal; word-break: keep-all;
+  hyphens: none; overflow: visible; text-overflow: clip;
+  font-size: clamp(.82rem, 2.6vw, .95rem); line-height: 1.3;
+}
+#root .premium-difficulty-options .difficulty-label {
+  white-space: nowrap; overflow-wrap: normal; word-break: keep-all;
+}
+#root .challenge-player-count > legend { flex: 1 1 100%; }
