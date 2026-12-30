@@ -16,6 +16,6 @@ export const isHeritageGame = (key: unknown): key is HeritageGameKey => games.so
 export const isArcadeGame = (key: unknown): key is import("./types").ArcadeGameKey => arcadeGames.some(game => game.key === key);
 export function gameFromSearch(search: string): import("./types").GameKey | null {
   const raw = new URLSearchParams(search).get("game");
-  const key = raw === "five-stones" ? "carom" : raw === "chapteh" ? "tin-can-knockdown" : raw;
+  const key = raw === "five-stones" || raw === "carrom" ? "carom" : raw === "chapteh" ? "tin-can-knockdown" : raw;
   return allGames.find(game => game.key === key)?.key ?? null;
 }

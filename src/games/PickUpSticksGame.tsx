@@ -87,9 +87,11 @@ function SticksRound({ difficulty, playerNames, competitionMode = false, challen
     awaitingReadyRef.current = !individualAttempt;
     setAwaitingReady(!individualAttempt);
     setSelected(null);
+    setDisturbed(null);
   };
 
   const beginTurn = () => {
+    setDisturbed(null);
     onRoundStart();
     awaitingReadyRef.current = false;
     setAwaitingReady(false);
@@ -312,6 +314,18 @@ function SticksRound({ difficulty, playerNames, competitionMode = false, challen
     if (!canLift()) return;
     onRoundStart();
     if (!extractionRef.current || extractionRef.current.id !== id) extractionRef.current = beginExtraction(sticksRef.current, id);
+    // Stop the first risky move at a clear warning, whichever control made
+    // it (drag, direction buttons, keyboard). Moving again commits it;
+    // Cancel lift backs out safely.
+    if (disturbed === null) {
+      const preview = moveExtraction(extractionRef.current, dx, dy, difficulty, elapsed);
+      if (preview.disturbed !== null) {
+        const other = preview.pile.find(stick => stick.id === preview.disturbed)!;
+        setDisturbed(other.id);
+        setMessage(() => () => t("Careful! The {0} stick is wobbling. Cancel the lift.", t(other.name)));
+        return;
+      }
+    }
     const next = moveExtraction(extractionRef.current, dx, dy, difficulty, elapsed);
     extractionRef.current = next;
     sticksRef.current = next.pile; setSticks(next.pile);
@@ -343,7 +357,7 @@ function SticksRound({ difficulty, playerNames, competitionMode = false, challen
     if (!canLift() || !event.isPrimary || event.button !== 0 || dragSessionRef.current) return;
     const rect=event.currentTarget.getBoundingClientRect();
     const point = mapStickPoint(event.clientX,event.clientY,rect);
-    const hitRadius = Math.max(stickTuning[difficulty].hit, (event.pointerType === "mouse" ? 16 : 30) * 900 / rect.width);
+    const hitRadius = Math.max(stickTuning[difficulty].hit, (event.pointerType === "mouse" ? 22 : 36) * 900 / rect.width);
     const stick = selectStick(sticksRef.current, point, difficulty, hitRadius);
     if (!stick) return;
     setMessage(() => () => isBlocked(stick) ? t("Under another stick. Moving it can cost your turn.") : t("On top. Ready to lift."));
@@ -381,10 +395,23 @@ function SticksRound({ difficulty, playerNames, competitionMode = false, challen
     // Keep an unfinished lift selected so direction controls can continue it.
   };
   const nudge = (dx:number,dy:number) => { if(selected!==null) applyMovement(selected,dx,dy,120); };
+  // A direction in which this stick can be lifted clear without disturbing
+  // any other, simulated before committing. Null means no safe straight lift.
+  const safeLiftDirection = (id:number): [number, number] | null => {
+    const attempt = extractionRef.current?.id === id ? extractionRef.current : beginExtraction(sticksRef.current, id);
+    for (const [dx, dy] of [[108,0],[-108,0],[0,-108],[0,108],[84,-84],[-84,-84],[84,84],[-84,84]] as const) {
+      const preview = moveExtraction(attempt, dx, dy, difficulty, 1000);
+      if (preview.complete && preview.disturbed === null) return [dx, dy];
+    }
+    return null;
+  };
   const findHint = () => {
     if (!canLift()) return;
     if(hintsRef.current>=stickTuning[difficulty].hints) { setMessage(() => () => t("No free hints left this turn.")); return; }
-    const exposed=sticksRef.current.find(s=>!s.removed && !isBlocked(s));
+    // Hint a stick that can actually be lifted clear, not merely the first
+    // exposed one (which could still wobble-fail on the way out).
+    const exposed=sticksRef.current.find(s=>!s.removed && !isBlocked(s) && safeLiftDirection(s.id))
+      ?? sticksRef.current.find(s=>!s.removed && !isBlocked(s));
     if(exposed) { resetDraggedStickVisual(); hintsRef.current++; setHint(exposed.id);setSelected(exposed.id);setMessage(() => () => t("The glowing stick is on top. Move it slowly away from the pile.")); }
   };
 
@@ -462,6 +489,8 @@ function SticksRound({ difficulty, playerNames, competitionMode = false, challen
         <div data-zoomed={magnify} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={finishDrag} onPointerCancel={resetDraggedStickVisual} onLostPointerCapture={() => { if (dragSessionRef.current) resetDraggedStickVisual(); }} className={`sticks-board active-play-frame pauseable-play-area player-border-${activePlayer + 1} ${paused ? "is-paused" : ""} ${feedbackTone ? `feedback-${feedbackTone}` : ""}`} ref={boardRef}>
           <div className="floor-label">{t("PICK-UP STICKS")}</div>
           {selectedStick && <div className="stick-selection-cue">{t("{0} stick: {1} points. Move slowly.", t(selectedStick.name), selectedStick.points)}</div>}
+          {disturbed !== null && !awaitingReady && !gameOver && <div className="stick-warning-banner" role="alert">{t("Careful! The {0} stick is wobbling. Cancel the lift.", t(sticks.find(stick => stick.id === disturbed)?.name ?? ""))}</div>}
+          {disturbed === null && selectedStick && isBlocked(selectedStick) && !awaitingReady && !gameOver && <div className="stick-warning-banner" role="status">{t("Under another stick. Moving it can cost your turn.")}</div>}
 
           {paused ? <div className="game-paused-overlay"><strong>{t("Paused")}</strong><span>{t("{0} keeps this turn", playerLabel(activePlayer))}</span><button type="button" className="primary-button" onClick={() => togglePause(false)}>{t("Resume turn")}</button></div> : null}
           {sticks.map((stick) => {
@@ -529,7 +558,12 @@ function SticksRound({ difficulty, playerNames, competitionMode = false, challen
               setMessage(() => () => t("Under another stick. Moving it can cost your turn."));
               return;
             }
-            applyMovement(selectedStick.id, 108, 0, 1000);
+            const direction = safeLiftDirection(selectedStick.id);
+            if (!direction) {
+              setMessage(() => () => t("No clear way out this way. Try dragging slowly, or pick another stick."));
+              return;
+            }
+            applyMovement(selectedStick.id, direction[0], direction[1], 1000);
           }}>{t("Lift")}</button>
           <button className="secondary-button" disabled={!selectedStick || gameOver} onClick={() => { resetDraggedStickVisual(); setDisturbed(null); setSelected(null); setMessage(() => () => t("Select a top stick. Press Lift or move it gently with the arrows.")); }}>{t("Cancel lift")}</button>
           {!competitionMode && <button className="secondary-button" onClick={reset}>{t("New match")}</button>}

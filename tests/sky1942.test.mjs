@@ -134,7 +134,7 @@ try {
     assert.throws(() => createChallenge("quick", ["Mary", "John"], ["marbles", "sky-1942"]));
   });
   test("arcade deep link, old game aliases and unknown game navigation resolve safely", () => {
-    assert.equal(gameFromSearch("?game=sky-1942"), "sky-1942"); assert.equal(gameFromSearch("?game=five-stones"), "carom"); assert.equal(gameFromSearch("?game=chapteh"), "tin-can-knockdown"); assert.equal(gameFromSearch("?game=unknown"), null);
+    assert.equal(gameFromSearch("?game=sky-1942"), "sky-1942"); assert.equal(gameFromSearch("?game=five-stones"), "carom"); assert.equal(gameFromSearch("?game=carrom"), "carom"); assert.equal(gameFromSearch("?game=carom"), "carom"); assert.equal(gameFromSearch("?game=chapteh"), "tin-can-knockdown"); assert.equal(gameFromSearch("?game=unknown"), null);
   });
   test("homepage renders both categories, preserved artwork and a direct arcade play action", () => {
     const html = renderToString(createElement(Home, { onPlay() {}, onCompetition() {} })); assert.match(html, /id="retro-arcade"/); assert.match(html, /SKY 1942/); assert.match(html, /Play Now/); for (const game of games) assert.match(html, new RegExp(`heritage-art-${game.key}`)); assert.equal((html.match(/Add to Challenge/g) ?? []).length, 4);

@@ -28,8 +28,10 @@
 .sky-play-area .sky-roll { width:72px; height:72px; border-radius:50%; padding:4px; border:2px solid #72b1ba; background:#1d5660; }
 .sky-roll small { display:block; font-size:.9rem; }
 .sky-play-area :is(.sky-fire,.sky-roll) { touch-action:none; user-select:none; }
-.sky-overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; background:#0c2430ed; border-radius:8px; overflow:auto; overscroll-behavior:contain; padding:12px; }
-.sky-menu { width:min(100%,420px); max-height:100%; overflow:auto; display:flex; flex-direction:column; align-items:stretch; text-align:center; gap:10px; padding:clamp(10px,3vw,24px); background:#1c3640; border:1px solid #71929a; border-radius:16px; }
+/* One scroll region (the overlay), top-aligned: centring a too-tall menu
+   clipped "How to play / High scores" at the panel bottom. */
+.sky-overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:flex-start; justify-content:center; background:#0c2430ed; border-radius:8px; overflow-y:auto; overscroll-behavior:contain; padding:12px; }
+.sky-menu { width:min(100%,420px); margin:auto 0; display:flex; flex-direction:column; align-items:stretch; text-align:center; gap:10px; padding:clamp(10px,3vw,24px); background:#1c3640; border:1px solid #71929a; border-radius:16px; }
 .sky-menu h2 { margin:0; color:#ffe59c; font:800 clamp(1.3rem,5vw,2.2rem)/1.25 ui-monospace,monospace; }
 .sky-menu p { margin:0; line-height:1.45; font-size:clamp(.88rem,2.9vw,1rem); color:#e0ebe8; }
 .sky-menu>svg { width:70px; height:70px; align-self:center; }

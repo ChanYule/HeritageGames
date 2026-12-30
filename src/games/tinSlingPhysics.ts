@@ -83,7 +83,9 @@ export function stepSling(w: SlingWorld, dt: number) {
   w.effects = w.effects.filter(e => (e.age += duration) < .4);
   for (const o of w.objects) if (o.kind === "tin" && !o.fallen) {
     const up = o.body.quaternion.vmult(new Vec3(0, 1, 0));
-    if (up.y < .65 || o.body.position.y < o.start.y - .4 || Math.abs(o.body.position.x - o.start.x) > .65) o.fallen = true;
+    // A tin knocked well out of its place counts even if it lands upright:
+    // low base hits often slide the last tin rather than toppling it.
+    if (up.y < .65 || o.body.position.y < o.start.y - .4 || Math.abs(o.body.position.x - o.start.x) > .58) o.fallen = true;
   }
   for (const o of w.objects) if (o.body.mass && !o.broken && (o.body.position.y < -2 || o.body.position.x < -3 || o.body.position.x > 14)) { o.fallen = o.kind === "tin" || o.fallen; o.broken = true; w.physics.removeBody(o.body); }
   const ball = w.ball;
@@ -92,6 +94,12 @@ export function stepSling(w: SlingWorld, dt: number) {
   else if (ball && ball.position.y < .65 && Math.abs(ball.velocity.y) < .15 &&
       w.objects.every(o => o.broken || !o.body.mass || (ball.position.x - o.body.position.x) * ball.velocity.x > 0)) {
     w.physics.removeBody(ball); w.ball = null;
+  }
+  // Creeping bodies should not hold the turn hostage for several seconds:
+  // once everything is only inching along, let it rest.
+  if (w.elapsed > 4 && w.physics.bodies.every(b => !b.mass || (b.velocity.length() < .7 && b.angularVelocity.length() < 1))) {
+    for (const b of w.physics.bodies) if (b.mass) { b.velocity.setZero(); b.angularVelocity.setZero(); b.sleep(); }
+    if (w.ball) { w.physics.removeBody(w.ball); w.ball = null; }
   }
   const quiet = w.physics.bodies.every(b => !b.mass || (b.velocity.length() < .16 && b.angularVelocity.length() < .24));
   w.quiet = quiet ? w.quiet + duration : 0;

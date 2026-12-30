@@ -182,3 +182,12 @@ test('First throw and direct base shots topple tins and settle promptly', () => 
     assert.ok(w.score>=100);
   }
 });
+
+test('Tin default shot scores, a solid follow-up clears the last base tin, and settle is prompt',()=>{
+ const w=g.createSlingWorld();
+ const shoot=(degrees,power)=>{const a=degrees*Math.PI/180;assert.ok(g.launchSling(w,-Math.cos(a)*g.MAX_PULL*power,-Math.sin(a)*g.MAX_PULL*power));return settle(w);};
+ assert.ok(shoot(15,.75)<420,'default shot settles within 3.5s');
+ assert.equal(w.score,500);
+ assert.ok(shoot(10,.75)<540,'follow-up settles within 4.5s');
+ assert.equal(w.objects.filter(o=>o.kind==='tin'&&o.fallen).length,6);
+});

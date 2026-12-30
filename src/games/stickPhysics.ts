@@ -6,9 +6,9 @@ export const palette = [
 ];
 // All simulation coordinates are in the same 900 × 560 world at every screen size.
 export const stickTuning = {
-  easy:{count:10,spread:370,length:220,tolerance:7,angleTolerance:3,hit:24,hints:Infinity},
-  medium:{count:18,spread:260,length:260,tolerance:4,angleTolerance:1.8,hit:20,hints:2},
-  difficult:{count:28,spread:170,length:285,tolerance:2.2,angleTolerance:1,hit:18,hints:1},
+  easy:{count:10,spread:370,length:220,tolerance:7,angleTolerance:3,hit:32,hints:Infinity},
+  medium:{count:18,spread:260,length:260,tolerance:4,angleTolerance:1.8,hit:28,hints:2},
+  difficult:{count:28,spread:170,length:285,tolerance:2.2,angleTolerance:1,hit:24,hints:1},
 };
 export function createSticks(difficulty:Difficulty, seed = Math.floor(Math.random()*2**32)):Stick[] {
   let state=seed >>> 0;
@@ -49,7 +49,20 @@ export function mapStickPoint(x:number,y:number,rect:{left:number;top:number;wid
   return {x:(x-rect.left)*900/rect.width,y:(y-rect.top)*560/rect.height};
 }
 export function selectStick(pile:Stick[],p:{x:number;y:number},difficulty:Difficulty, hitRadius=stickTuning[difficulty].hit) {
-  return [...pile].reverse().find(s=>!s.removed && pointDistance(p,...endpoints(s))<=hitRadius);
+  // Nearest stick within the (generous, invisible) touch radius wins, so a
+  // direct tap selects the stick actually tapped instead of a covered
+  // neighbour that merely passes nearby. Near-ties go to the upper layer.
+  let best:Stick|undefined, bestDistance=Infinity;
+  for (const s of pile) {
+    if (s.removed) continue;
+    const distance = pointDistance(p,...endpoints(s));
+    if (distance > hitRadius) continue;
+    if (distance < bestDistance - 6 || (distance <= bestDistance + 6 && best && s.id > best.id)) {
+      if (distance < bestDistance) bestDistance = distance;
+      best = s;
+    }
+  }
+  return best;
 }
 export type Extraction = { id:number; baseline:Stick[]; pile:Stick[]; travelled:number; disturbed:number|null; complete:boolean };
 export function beginExtraction(pile:Stick[],id:number):Extraction {

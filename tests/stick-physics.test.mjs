@@ -73,3 +73,10 @@ test('cancelling restores a cloneable baseline and restart uses the same challen
  const pile=m.createSticks('medium',42),a=m.moveExtraction(m.beginExtraction(pile,17),12,0,'medium');
  assert.deepEqual(a.baseline,pile);assert.notDeepEqual(a.pile,pile);assert.deepEqual(m.createSticks('medium',42),pile);
 });
+
+test('direct tap selects the nearest stick, not a covered neighbour nearby',()=>{
+ // Lower stick tapped exactly; an upper stick passes within the touch radius.
+ const pile=[stick(0,450,280),stick(1,450,306)];
+ assert.equal(m.selectStick(pile,{x:450,y:280},'easy').id,0);
+ assert.equal(m.selectStick(pile,{x:450,y:306},'easy').id,1);
+});

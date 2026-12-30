@@ -112,7 +112,9 @@
 #root .marble-redesign .marble-shot-controls button { padding:4px!important; white-space:normal; overflow-wrap:normal; }
 #root .marble-redesign .marble-launch-actions > button:not(.marble-position-toggle) { white-space:nowrap; font-size:.78rem; }
 #root .marble-redesign .marble-match-menu { position:relative; }
-#root .marble-redesign .marble-match-menu[open] button { position:absolute; z-index:110; right:0; bottom:100%; background:#fffdf7; box-shadow:0 3px 12px #20372a22; }
+/* Keep the opened menu in normal flow: an upward popover covered the
+   "I am ready" handover button and blocked its clicks. */
+#root .marble-redesign .marble-match-menu[open] button { position:static; margin-top:6px; background:#fffdf7; box-shadow:0 3px 12px #20372a22; }
 #root .marble-redesign .game-paused-overlay:not(.turn-ready-overlay) { padding:8px; gap:6px; }
 #root .marble-redesign .game-paused-overlay:not(.turn-ready-overlay) strong { font-size:1.1rem; }
 #root .marble-redesign .game-paused-overlay:not(.turn-ready-overlay) span { font-size:.8rem; }

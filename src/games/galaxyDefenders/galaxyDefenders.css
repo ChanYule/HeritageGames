@@ -26,8 +26,10 @@
 .galaxy-play-area .galaxy-fire { width:94px; min-height:78px; color:#0c2831; background:#74e2e6; border-color:#a3ffff; }
 .galaxy-play-area .galaxy-fire.is-held { background:#e3ffff; }
 .galaxy-wave-notice { position:absolute; inset:40% 4% auto; padding:12px; text-align:center; background:#081622ee; color:#98f3d8; border:1px solid #98f3d8; font-weight:800; }
-.galaxy-overlay { position:absolute; inset:0; z-index:3; padding:10px; background:#030509e8; display:flex; align-items:center; justify-content:center; border-radius:6px; overflow:auto; overscroll-behavior:contain; }
-.galaxy-menu { display:flex; flex-direction:column; gap:10px; width:min(100%,430px); max-height:100%; overflow:auto; padding:clamp(12px,3vw,24px); border:1px solid #577587; border-radius:12px; background:#111e2b; text-align:center; }
+/* One scroll region (the overlay), top-aligned: centring a too-tall menu
+   clipped "How to play / High scores" at the panel bottom. */
+.galaxy-overlay { position:absolute; inset:0; z-index:3; padding:10px; background:#030509e8; display:flex; align-items:flex-start; justify-content:center; border-radius:6px; overflow-y:auto; overscroll-behavior:contain; }
+.galaxy-menu { display:flex; flex-direction:column; gap:10px; width:min(100%,430px); margin:auto 0; padding:clamp(12px,3vw,24px); border:1px solid #577587; border-radius:12px; background:#111e2b; text-align:center; }
 .galaxy-menu h2 { margin:0; color:#79e8ed; font:800 clamp(1.15rem,5vw,2rem)/1.2 ui-monospace,monospace; text-transform:uppercase; }
 .galaxy-menu p { margin:0; color:#d8e4ec; font-family:inherit; font-size:clamp(.85rem,2.9vw,.98rem); line-height:1.5; }
 .galaxy-menu>.galaxy-preview { max-height:105px; width:100%; }

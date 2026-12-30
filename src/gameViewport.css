@@ -479,3 +479,384 @@ html[data-high-contrast=true] #root .game-page :is(.game-panel,.player-score,.ar
 #root .session-root .game-page .guide-button:focus-visible { outline:3px solid #1d685d; }
 #root .session-root .game-page .game-header .game-header-actions .shared-sound[aria-pressed=false] { border:2px solid #974227; }
 #root .heritage-home .story-panel img { object-position:50% 65%; min-height:178px; }
+
+/* --- 30 Dec public-play fixes --- */
+/* Difficulty labels must never break mid-word ("Mediu m"). The global
+   button rule uses overflow-wrap:anywhere; opt these pickers out and
+   shrink the label instead of splitting it. */
+#root .ready-level-picker button {
+  white-space: nowrap; overflow-wrap: normal; word-break: keep-all;
+  hyphens: none; font-size: clamp(.78rem, 3.4vw, .95rem); padding-inline: 4px;
+}
+/* Player scores were half-clipped at the bottom of their boxes,
+   especially with Larger text: Georgia at line-height:1 inside an
+   overflow:hidden box. Give the number room and stop clipping it. */
+#root .measured-game-layout .player-score {
+  overflow: visible; align-items: center;
+  padding-block: 6px !important; min-height: fit-content;
+}
+#root .measured-game-layout .player-score::after { content: none; }
+#root .measured-game-layout .premium-score-value-wrap {
+  min-height: 0; align-items: center; overflow: visible;
+}
+#root .measured-game-layout .player-score-value {
+  line-height: 1.25; margin: 0; padding-block: 2px; overflow: visible;
+}
+/* Rematch bar must sit above the fullscreen layer (z-index 1000). */
+#root .match-again { z-index: 1300; bottom: max(12px, env(safe-area-inset-bottom)); }
+/* Pick-Up Sticks: prominent in-board wobble / risky-selection warning. */
+#root .sticks-board .stick-warning-banner {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+  z-index: 60; width: max-content; max-width: 92%;
+  padding: 8px 14px; border: 2px solid #8e331f; border-radius: 12px;
+  background: #fff3d6; color: #6e2413; font-weight: 800; text-align: center;
+  line-height: 1.3; pointer-events: none; box-shadow: 0 4px 14px #40260f33;
+}
+/* More contrast: keep the warm heritage palette with darker ink and
+   stronger borders instead of turning the homepage stark white. */
+html[data-high-contrast="true"] body { background: #f3e7cb; color: #122b21; }
+html[data-high-contrast="true"] #root .heritage-home { color: #122b21; }
+html[data-high-contrast="true"] #root :is(.heritage-game-card, .together-card, .competition-card, .instruction-card, .turn-timer-panel, .player-score, .play-status-bar, .game-header, .play-together-guide) {
+  background-color: #fff6de; border: 2px solid #1e4636; color: #122b21;
+}
+html[data-high-contrast="true"] #root :is(.heritage-home h1, .heritage-home h2, .heritage-home h3, .welcome-copy h1 em) { color: #0f2c20; }
+html[data-high-contrast="true"] #root :is(.heritage-home p, .welcome-eyebrow, .heritage-card-footer > span, .heritage-footer, .card-progress, .heritage-card-players) { color: #1d3d2c !important; }
+html[data-high-contrast="true"] #root .heritage-card-art { background-color: #e9dcba; border-bottom: 2px solid #1e4636; }
+html[data-high-contrast="true"] #root :is(.heritage-primary, .heritage-card-footer button) {
+  background: #7c2d18; border: 2px solid #4d1a0c; color: #fff8e6;
+}
+html[data-high-contrast="true"] #root .heritage-secondary {
+  background: #fff6de; border: 2px solid #1e4636; color: #0f2c20;
+}
+html[data-high-contrast="true"] #root .display-settings button[aria-pressed="true"] {
+  background: #173d2e; color: #fff6de; border-color: #0f2c20;
+}
+
+/* --- Vibrant heritage palette & textures (CSS patterns only) ---
+   Peranakan tile stripes, terrazzo speckle, void-deck tile grid and
+   kopitiam colours, applied through the shared home/shell classes.
+   Decoration stays behind content, boards keep plain readable surfaces,
+   and More contrast mode opts out entirely. */
+html:not([data-high-contrast="true"]) body {
+  background-color: #f7ecd2;
+  background-image:
+    radial-gradient(circle at 18% 24%, #c96f4a26 0 3px, transparent 4px),
+    radial-gradient(circle at 72% 62%, #177e7022 0 4px, transparent 5px),
+    radial-gradient(circle at 44% 84%, #e9b44c2e 0 3px, transparent 4px),
+    radial-gradient(circle at 88% 14%, #7b5e8b20 0 3px, transparent 4px),
+    linear-gradient(160deg, #fdf3da 0%, #f7ecd2 42%, #e3efdc 78%, #f9e8d8 100%);
+  background-size: 110px 110px, 140px 140px, 95px 95px, 125px 125px, 100% 100%;
+  background-attachment: fixed;
+}
+/* Peranakan tile stripe under the homepage nav and game header. */
+html:not([data-high-contrast="true"]) #root :is(.heritage-nav, .session-root .game-header) {
+  border-bottom: 7px solid transparent;
+  border-image: repeating-linear-gradient(45deg,
+    #177e70 0 12px, #f4e3c1 12px 16px, #e9b44c 16px 28px,
+    #f4e3c1 28px 32px, #b54434 32px 44px, #f4e3c1 44px 48px) 1;
+}
+html:not([data-high-contrast="true"]) #root .heritage-brand > span {
+  background: conic-gradient(from 45deg, #177e70, #e9b44c, #b54434, #2d7181, #177e70);
+  color: #fff8e6; border: 2px solid #fff3d6; box-shadow: 0 3px 10px #7a4a1f33;
+}
+html:not([data-high-contrast="true"]) #root .welcome-copy h1 em { color: #b54434; }
+html:not([data-high-contrast="true"]) #root .welcome-eyebrow { color: #8a4b16; }
+html:not([data-high-contrast="true"]) #root :is(.heritage-primary) {
+  background: linear-gradient(135deg, #c2512f, #9c3524);
+  border-color: #7c2d18; box-shadow: 0 4px 0 #6e2413, 0 10px 22px #9c352433;
+}
+html:not([data-high-contrast="true"]) #root .heritage-secondary {
+  background: linear-gradient(135deg, #eef6e9, #dcefe2);
+  border-color: #177e70; color: #14532d;
+}
+html:not([data-high-contrast="true"]) #root .together-card {
+  border: 2px solid #177e70; box-shadow: 0 14px 34px #14532d26;
+}
+html:not([data-high-contrast="true"]) #root .play-together-guide {
+  background-color: #fff0d2;
+  background-image:
+    repeating-linear-gradient(45deg, #e9b44c14 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(-45deg, #177e7012 0 14px, transparent 14px 28px);
+  border: 2px solid #d99a35;
+}
+html:not([data-high-contrast="true"]) #root .game-category-nav a {
+  background: linear-gradient(135deg, #fff6de, #e6f2df);
+  border: 2px solid #177e70; color: #14532d;
+}
+html:not([data-high-contrast="true"]) #root .game-category-nav a:last-child {
+  background: linear-gradient(135deg, #ffe9d6, #ffd9c2);
+  border-color: #b54434; color: #7c2d18;
+}
+/* Game cards: a colour per game, patterned art panel, warm content. */
+html:not([data-high-contrast="true"]) #root .heritage-game-card {
+  border: 2px solid #d8c49a; border-radius: 18px;
+  background: linear-gradient(180deg, #fffaf0, #fdf0d8);
+  box-shadow: 0 10px 26px #7a4a1f1f;
+}
+html:not([data-high-contrast="true"]) #root .heritage-art-marbles { border-top: 8px solid #2d7181; }
+html:not([data-high-contrast="true"]) #root .heritage-art-pick-up-sticks { border-top: 8px solid #5d7f57; }
+html:not([data-high-contrast="true"]) #root .heritage-art-carom { border-top: 8px solid #b54434; }
+html:not([data-high-contrast="true"]) #root .heritage-art-tin-can-knockdown { border-top: 8px solid #d99a35; }
+html:not([data-high-contrast="true"]) #root .heritage-card-art {
+  background-color: #f3e2ba;
+  background-image:
+    radial-gradient(circle, #ffffff55 0 2px, transparent 3px),
+    linear-gradient(150deg, #f7e3b8, #eed9ae 55%, #e2d3ac);
+  background-size: 22px 22px, 100% 100%;
+  border-bottom: 2px solid #d8c49a;
+}
+html:not([data-high-contrast="true"]) #root .heritage-art-marbles .heritage-card-art { background-image: radial-gradient(circle, #ffffff66 0 2px, transparent 3px), linear-gradient(150deg, #cfe8e4, #a8d3cf); background-size: 22px 22px, 100% 100%; }
+html:not([data-high-contrast="true"]) #root .heritage-art-pick-up-sticks .heritage-card-art { background-image: radial-gradient(circle, #ffffff66 0 2px, transparent 3px), linear-gradient(150deg, #e2efd2, #c2ddb0); background-size: 22px 22px, 100% 100%; }
+html:not([data-high-contrast="true"]) #root .heritage-art-carom .heritage-card-art { background-image: radial-gradient(circle, #ffffff55 0 2px, transparent 3px), linear-gradient(150deg, #f6d9b8, #eebd93); background-size: 22px 22px, 100% 100%; }
+html:not([data-high-contrast="true"]) #root .heritage-art-tin-can-knockdown .heritage-card-art { background-image: radial-gradient(circle, #ffffff66 0 2px, transparent 3px), linear-gradient(150deg, #fbe3ae, #f4cd7d); background-size: 22px 22px, 100% 100%; }
+html:not([data-high-contrast="true"]) #root .heritage-card-footer button {
+  background: linear-gradient(135deg, #c2512f, #9c3524);
+  border-color: #7c2d18; color: #fff8e6;
+}
+html:not([data-high-contrast="true"]) #root .card-progress strong { color: #8a4b16; }
+/* Game shell: void-deck tile grid behind the play area, tinted panels.
+   The board slot itself keeps its plain, high-readability surface. */
+html:not([data-high-contrast="true"]) #root .session-root .game-page {
+  background-color: #f5ead0;
+  background-image:
+    linear-gradient(#2f6f5e12 1px, transparent 1px),
+    linear-gradient(90deg, #2f6f5e12 1px, transparent 1px),
+    linear-gradient(160deg, #fdf3da, #eef3dc);
+  background-size: 30px 30px, 30px 30px, 100% 100%;
+}
+html:not([data-high-contrast="true"]) #root .session-root .game-header {
+  background: linear-gradient(120deg, #fff9ec, #e9f4e2 60%, #fdeeda);
+}
+html:not([data-high-contrast="true"]) #root .session-root .game-play-area {
+  border: 3px solid #177e70 !important;
+  background-color: #f8efdb;
+  background-image:
+    radial-gradient(circle at 22% 30%, #c96f4a1c 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 70%, #177e701a 0 3px, transparent 4px),
+    linear-gradient(150deg, #fdf6e3, #f3ead2);
+  background-size: 100px 100px, 120px 120px, 100% 100%;
+  box-shadow: 0 12px 30px #14532d22;
+}
+html:not([data-high-contrast="true"]) #root .measured-game-layout .player-score.player-1 { background: linear-gradient(135deg, #e0f0ec, #cfe8e4); border-color: #2d7181; }
+html:not([data-high-contrast="true"]) #root .measured-game-layout .player-score.player-2 { background: linear-gradient(135deg, #fde8dc, #f8d7c4); border-color: #b54434; }
+html:not([data-high-contrast="true"]) #root .session-root .game-play-area :is(.primary-button, .arcade-shoot) {
+  background: linear-gradient(135deg, #1d7a5f, #14532d) !important;
+  border-color: #0f3d24 !important;
+}
+html:not([data-high-contrast="true"]) #root .display-settings button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #177e70, #14532d); border-color: #0f3d24;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-high-contrast="true"]) #root .heritage-game-card { transition: transform .2s ease, box-shadow .2s ease; }
+  html:not([data-high-contrast="true"]) #root .heritage-game-card:hover { transform: translateY(-4px); box-shadow: 0 18px 36px #7a4a1f2e; }
+}
+
+/* --- Design/usability pass (UI/UX Pro Max + Laws of UX) ---
+   Claymorphism + vibrant block colour for the heritage theme, with
+   senior-first usability: one loud action per screen (Von Restorff),
+   big tap targets with breathing room (Fitts), plain persistent HUD
+   and texture kept to headers/borders/cards (cognitive load), and
+   instant press feedback (Doherty). No dark neon, no glass, no pale
+   text. In-game measured layouts keep their compact sizing so turns
+   still fit one screen; the enlargements below target the homepage,
+   shell, cards, handover and end screens. */
+
+/* Focus must be unmissable for keyboard and switch users. */
+#root :is(button, a, input, select, summary, [tabindex="0"]):focus-visible {
+  outline: 4px solid #e9a13b; outline-offset: 3px;
+  box-shadow: 0 0 0 7px #173d2e;
+}
+
+/* Instant, physical press feedback on every tappable control. */
+#root :is(button, .heritage-secondary, .game-category-nav a) {
+  transition: transform .18s ease-out, box-shadow .18s ease-out, background-color .18s ease-out;
+}
+#root :is(button, .heritage-secondary, .game-category-nav a):active:not(:disabled) {
+  transform: translateY(2px) scale(.99);
+}
+
+/* --- Homepage: one loud action (Start Challenge), calm supporting UI --- */
+#root .heritage-home { color: #1e3529; }
+#root .welcome-copy > p:not(.welcome-eyebrow) { font-size: 1.12rem; line-height: 1.65; color: #33493c; }
+#root .welcome-eyebrow { font-size: .9rem; letter-spacing: .02em; line-height: 1.45; }
+#root .welcome-reassurance, #root .together-note { font-size: .98rem; line-height: 1.5; color: #2c4a3a; }
+#root .together-copy p, #root .practice-heading > p, #root .play-together-guide li p {
+  font-size: 1.02rem; line-height: 1.6; color: #33493c;
+}
+#root .heritage-footer { font-size: .98rem; color: #33493c; }
+#root .heritage-brand small { font-size: .88rem; color: #3d5546; }
+
+#root .welcome-actions { gap: 14px; }
+#root .welcome-actions .heritage-primary, #root .play-together-guide .heritage-primary {
+  min-height: 64px; padding: 16px 26px; border-radius: 18px;
+  font-size: 1.14rem; font-weight: 800; border: 2px solid #6e2413;
+}
+#root .heritage-secondary {
+  min-height: 60px; padding: 14px 22px; border-radius: 18px;
+  font-size: 1.06rem; font-weight: 750; border-width: 2px;
+}
+#root .game-category-nav { gap: 12px; }
+#root .game-category-nav a {
+  min-height: 56px; padding: 12px 24px; font-size: 1.02rem; font-weight: 800;
+}
+#root .display-settings button, #root .language-switcher button {
+  min-height: 52px; padding: 10px 16px; font-size: .98rem; font-weight: 700; border-radius: 14px;
+}
+#root .display-settings > span { font-size: .98rem; color: #33493c; }
+
+/* Chunky clay cards: 24px radius, firm border, soft clay shadow with
+   an inner top highlight. Per-game colour stays on the art band and
+   the Play button's bottom edge only — never body text. */
+#root .heritage-game-grid { gap: 22px; }
+#root .heritage-game-card {
+  position: relative; border-radius: 24px; border: 2px solid #cbb489;
+  box-shadow: inset 0 2px 0 #ffffffcc, 0 6px 0 #e3d3ac, 0 16px 32px #7a4a1f24;
+}
+#root .together-card, #root .play-together-guide {
+  border-radius: 24px; border-width: 2px;
+  box-shadow: inset 0 2px 0 #ffffffcc, 0 6px 0 #e3d3ac, 0 16px 32px #7a4a1f24;
+}
+#root .heritage-card-content { padding: 24px; }
+#root .heritage-card-content h3 { font-size: 1.62rem; line-height: 1.25; color: #173d2e; }
+#root .heritage-card-content > p:not(.heritage-card-players) {
+  font-size: 1rem; line-height: 1.6; color: #33493c;
+}
+#root .heritage-card-players { font-size: .94rem; line-height: 1.45; color: #2c4a3a; font-weight: 650; }
+#root .card-progress { font-size: .98rem; line-height: 1.5; }
+#root .heritage-card-footer { gap: 12px; }
+#root .heritage-card-footer > span { font-size: .94rem; line-height: 1.45; color: #33493c; }
+#root .sky-card-badge { font-size: .92rem; padding: 8px 14px; }
+#root .sky-card-subtitle { font-family: inherit; letter-spacing: 0; font-size: .98rem; color: #1d4e57; }
+#root .together-seal { font-size: .94rem; padding: 10px 16px; border-width: 2px; }
+
+/* Card Play buttons: uniform deep green so the brick-red Challenge
+   button stays the one loud element; accent colour on the edge. */
+#root .heritage-card-footer button {
+  min-height: 60px; padding: 12px 22px; border-radius: 16px;
+  font-size: 1.06rem; font-weight: 800; border: 2px solid #0f3d24;
+  background: linear-gradient(160deg, #1d7a5f, #14532d); color: #fff8e6;
+  box-shadow: 0 4px 0 #0f3d24;
+}
+html:not([data-high-contrast="true"]) #root .heritage-art-marbles .heritage-card-footer button { box-shadow: 0 5px 0 #2d7181; }
+html:not([data-high-contrast="true"]) #root .heritage-art-pick-up-sticks .heritage-card-footer button { box-shadow: 0 5px 0 #5d7f57; }
+html:not([data-high-contrast="true"]) #root .heritage-art-carom .heritage-card-footer button { box-shadow: 0 5px 0 #b54434; }
+html:not([data-high-contrast="true"]) #root .heritage-art-tin-can-knockdown .heritage-card-footer button { box-shadow: 0 5px 0 #d99a35; }
+#root .four-practice-link {
+  min-height: 52px; margin-top: 12px; padding: 10px 16px; border-radius: 14px;
+  font-size: 1rem; font-weight: 700;
+}
+
+/* Whole card is the tap target (Fitts); Story / Add to Challenge stay
+   clickable above the stretched Play button. */
+#root .heritage-game-card { cursor: pointer; }
+#root .heritage-card-footer button::after { content: ""; position: absolute; inset: 0; border-radius: 24px; }
+#root .heritage-game-card :is(.four-practice-link, .memory-link) { position: relative; z-index: 2; }
+#root .memory-link { min-height: 52px; padding: 10px 4px; font-size: 1rem; font-weight: 700; }
+#root .heritage-game-card:has(.heritage-card-footer button:focus-visible) {
+  outline: 4px solid #e9a13b; outline-offset: 3px;
+}
+
+/* --- Game shell & HUD: plain, persistent, same place every game --- */
+#root .game-subtitle { font-size: 1.02rem; line-height: 1.55; color: #33493c; }
+#root .game-header .eyebrow { font-size: .9rem; letter-spacing: .02em; }
+/* Back is quiet and far from the primary action, but still easy to tap. */
+#root .premium-back-button, #root .game-fullscreen-button {
+  min-height: 52px; padding: 10px 16px; font-size: 1rem; font-weight: 700; border-radius: 14px;
+}
+/* Texture lives in the frame/border, not behind the play surface. */
+html:not([data-high-contrast="true"]) #root .session-root .game-play-area {
+  background-image: none; background-color: #fdf6e3; border-radius: 24px;
+}
+#root .play-status-bar {
+  background: #fffaf0; border: 2px solid #cbb489; border-radius: 16px;
+  padding: 10px 14px; font-size: 1rem; line-height: 1.5; color: #1e3529;
+}
+#root .play-status-bar strong { font-size: 1.06rem; }
+#root .turn-message { font-size: 1.02rem; line-height: 1.55; }
+#root .instruction-list p, #root .instruction-tip, #root .instruction-heading > p {
+  font-size: 1rem; line-height: 1.6; color: #2c4436;
+}
+#root .instruction-collapse-hint { font-size: .94rem; }
+
+/* Current player: colour + words + weight, never colour alone. */
+#root .player-score { border-radius: 18px; }
+#root .player-score.active {
+  border-width: 3px; box-shadow: inset 0 2px 0 #ffffffcc, 0 5px 0 #cbb489, 0 10px 22px #7a4a1f26;
+}
+#root .turn-pill {
+  font-size: .92rem; font-weight: 800; padding: 5px 12px; border-radius: 99px;
+  background: #173d2e; color: #fff6de;
+}
+#root .player-score-secondary, #root .player-score-pause-hint { font-size: .94rem; line-height: 1.5; }
+
+/* Primary in-game actions stay chunky where the layout allows;
+   measured one-screen layouts keep their compact controls. */
+#root .game-page :is(.primary-button, .secondary-button) {
+  border-radius: 16px; font-weight: 800;
+}
+#root .game-page .primary-button:not(:disabled) { box-shadow: 0 4px 0 #0f3d24; }
+
+/* Handover & end screens (Peak-End): warm, one big next step. */
+#root :is(.turn-handover, .turn-ready-overlay, .marble-ready-card) {
+  border-radius: 24px; border: 2px solid #cbb489;
+  box-shadow: inset 0 2px 0 #ffffffcc, 0 6px 0 #e3d3ac, 0 18px 36px #7a4a1f2b;
+}
+#root :is(.turn-handover, .turn-ready-overlay, .marble-ready-card) :is(p, span) {
+  font-size: 1.02rem; line-height: 1.6;
+}
+#root :is(.turn-ready-overlay, .marble-ready-card) .primary-button,
+#root .competition-ready-button {
+  min-height: 64px; padding: 16px 28px; font-size: 1.14rem; font-weight: 800; border-radius: 18px;
+}
+#root .match-again {
+  border-radius: 20px; border: 2px solid #cbb489; background: #fff6de;
+  box-shadow: 0 6px 0 #e3d3ac, 0 18px 36px #7a4a1f33;
+  padding: 14px 18px; gap: 14px; font-size: 1.05rem;
+}
+#root .match-again .primary-button {
+  min-height: 60px; padding: 12px 26px; font-size: 1.1rem; border-radius: 16px;
+}
+#root .challenge-winner, #root .challenge-champion { line-height: 1.35; }
+
+/* Challenge setup: big choices, generous gaps, clear defaults. */
+#root .competition-setup button, #root .competition-standings-actions button,
+#root .challenge-actions button { min-height: 56px; font-size: 1.02rem; font-weight: 750; border-radius: 16px; }
+#root .competition-player-field input, #root .competition-field input {
+  min-height: 58px; font-size: 1.05rem; border-radius: 14px; border-width: 2px;
+}
+
+/* More contrast: genuinely stronger — near-black text, thick borders,
+   no pale tints, patterns or clay shadows; warm base kept. */
+html[data-high-contrast="true"] #root :is(.heritage-game-card, .together-card, .play-together-guide, .turn-handover, .match-again, .play-status-bar) {
+  background-image: none; box-shadow: none; border: 3px solid #0a1f16; color: #0a1f16;
+}
+html[data-high-contrast="true"] #root :is(.heritage-home p, .heritage-card-content > p, .heritage-card-players, .heritage-card-footer > span, .game-subtitle, .card-progress, .welcome-reassurance) {
+  color: #0a1f16 !important;
+}
+html[data-high-contrast="true"] #root .heritage-card-footer button {
+  background: #0f3d24; color: #fff6de; border: 3px solid #0a1f16; box-shadow: none;
+}
+html[data-high-contrast="true"] #root .turn-pill { background: #0a1f16; color: #fff6de; }
+html[data-high-contrast="true"] #root .player-score.active { border: 4px solid #0a1f16; box-shadow: none; }
+html[data-high-contrast="true"] #root :is(button, a, input, select, summary):focus-visible {
+  outline: 4px solid #b54434; box-shadow: 0 0 0 7px #fff6de;
+}
+
+/* Small screens: full-width primary actions, no cramped rows. */
+@media (max-width: 560px) {
+  #root .heritage-game-grid { gap: 16px; }
+  #root .welcome-actions > * { flex: 1 1 100%; }
+  #root .heritage-card-content { padding: 20px; }
+  #root .heritage-card-footer button { width: 100%; }
+  #root .game-category-nav a { flex: 1 1 auto; justify-content: center; }
+  #root .match-again { left: 12px; right: 12px; }
+  #root .match-again .primary-button { width: 100%; }
+}
+
+/* Motion is feedback only, and off when the player prefers it off. */
+@media (prefers-reduced-motion: reduce) {
+  #root :is(button, .heritage-secondary, .game-category-nav a, .heritage-game-card) {
+    transition: none !important;
+  }
+  #root :is(button, .heritage-secondary, .game-category-nav a):active:not(:disabled) { transform: none; }
+}

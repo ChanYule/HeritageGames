@@ -43,6 +43,7 @@ export const zh: Record<string, string> = {
   "Cancel the lift when another stick wobbles. A large move ends your turn.": "看到其他棒晃动时，请取消提棒。移动过大则结束本回合。",
 
   "Personal best · {0}": "个人最佳 · {0}",
+  "Personal best · Play a match to set one": "个人最佳 · 完成一局即可设定",
   "Computer": "电脑",
   "Time is up. Most coins wins.": "时间到。进袋棋子多者获胜。",
   "Follow the dashed path. It stops at a coin or shows one cushion rebound.": "沿虚线瞄准。虚线在碰到棋子时停止，或显示一次反弹。",
@@ -798,6 +799,7 @@ export const zh: Record<string, string> = {
   "Select a stick, then drag slowly or use the direction buttons.": "先选一根木棒，再慢慢拖动，或按方向按钮移动。",
   "Stick disturbed! Another stick moved. No points awarded.": "碰动木棒了！其他木棒移位，本次不得分。",
   "The glowing stick is on top. Move it slowly away from the pile.": "发光的木棒在最上面。慢慢把它移出木棒堆。",
+  "No clear way out this way. Try dragging slowly, or pick another stick.": "这个方向没有畅通的出路。请慢慢拖动，或选择另一根棒。",
   "{0} sticks. A clean pickup lets you continue. Moving another stick ends your turn.": "共{0}根木棒。成功挑出可继续，碰动其他木棒就换人。",
   "Attempt complete. Score: {0}.": "本次挑战结束。得分：{0}。",
   "{0} stick: {1} points. Move slowly.": "{0}棒：{1}分。请慢慢移动。",

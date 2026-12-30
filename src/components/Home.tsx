@@ -41,7 +41,9 @@ function GameProgress({game}:{game:GameKey}) {
     game === "tin-can-knockdown" ? ["1","2","3","4","5"] : game === "carom" ? ["board","short"] : [];
   return <div className="card-progress">
     <span>{t(guide[game])}</span>
-    {progress && <strong>{t("Personal best · {0}",progress.best)}</strong>}
+    {progress
+      ? <strong>{t("Personal best · {0}",progress.best)}{progress.stars > 0 ? ` ${"★".repeat(progress.stars)}` : ""}</strong>
+      : <strong>{t("Personal best · Play a match to set one")}</strong>}
     {levels.map(level=>{
       const result = readProgress(game+"."+level);
       return result && <span key={level}>{t(level === "board" ? "Single board" : level === "short" ? "10-minute board" : level[0].toUpperCase()+level.slice(1))} · {result.best} {"★".repeat(result.stars)}</span>;
