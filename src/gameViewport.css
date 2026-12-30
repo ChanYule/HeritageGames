@@ -860,3 +860,185 @@ html[data-high-contrast="true"] #root :is(button, a, input, select, summary):foc
   }
   #root :is(button, .heritage-secondary, .game-category-nav a):active:not(:disabled) { transform: none; }
 }
+
+/* --- Spacing & responsive pass (30 Dec) ---
+   One 8px spacing rhythm, proper breathing room at every width
+   (320 / 390 / 768 / 1024 / 1280+), no text touching borders, no
+   horizontal overflow, and the measured one-screen game fit kept.
+   This layer is loaded last and only adjusts spacing/layout. */
+
+/* Global guards: nothing wider than the device, media always scales. */
+html, body { overflow-x: clip; max-width: 100%; }
+#root { max-width: 100%; }
+#root :is(img, svg, canvas, video) { max-width: 100%; }
+#root :is(.heritage-home, .game-page, .competition-page) { box-sizing: border-box; }
+#root :is(button, a, summary) { box-sizing: border-box; text-align: center; }
+
+/* Homepage frame: consistent side padding that grows with the screen. */
+#root .heritage-home {
+  width: min(1200px, 100%);
+  padding-inline: clamp(16px, 4vw, 40px);
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+#root .display-settings {
+  width: min(1240px, 100%); padding-inline: clamp(16px, 4vw, 40px);
+  box-sizing: border-box; row-gap: 8px;
+}
+#root .display-settings button { flex: 0 1 auto; white-space: normal; line-height: 1.3; }
+
+/* Nav: brand can shrink, language controls never squeeze it out. */
+#root .heritage-nav { flex-wrap: wrap; row-gap: 12px; padding-block: 20px; }
+#root .heritage-brand { min-width: 0; flex: 1 1 auto; }
+#root .heritage-brand strong { overflow-wrap: break-word; }
+#root .heritage-nav .language-switcher { flex: 0 0 auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Hero: balanced columns on desktop, stacked before it gets cramped. */
+#root .welcome-hero {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px); padding-block: clamp(24px, 4vw, 48px);
+}
+#root .welcome-copy, #root .together-card { min-width: 0; }
+#root .welcome-copy h1 { overflow-wrap: break-word; text-wrap: balance; }
+#root .welcome-actions { gap: 16px; margin-top: 32px; }
+#root .welcome-actions > * { flex: 0 1 auto; }
+#root .together-copy { padding: clamp(20px, 3vw, 28px); }
+#root .together-seal { max-width: calc(100% - 24px); }
+
+/* Guide: three steps only when each has real room. */
+#root .play-together-guide { padding: clamp(24px, 4vw, 40px); margin-block: 8px 0; }
+#root .play-together-guide ol { gap: clamp(20px, 3vw, 32px); margin-block: 32px; }
+#root .play-together-guide li { min-width: 0; }
+#root .play-together-guide li p { overflow-wrap: break-word; }
+
+/* Category pills: even gaps, wrap cleanly, never overflow. */
+#root .game-category-nav { gap: 12px; margin-block: 32px 8px; flex-wrap: wrap; }
+#root .game-category-nav a { flex: 0 1 auto; justify-content: center; }
+
+/* Game cards: equal heights, aligned footers, consistent inner spacing. */
+#root .practice-section { padding-block: clamp(32px, 5vw, 56px); }
+#root .practice-heading { gap: 16px 32px; margin-bottom: 32px; }
+#root .heritage-game-grid { gap: 24px; align-items: stretch; }
+#root .heritage-game-card { height: 100%; min-width: 0; }
+#root .heritage-card-content { padding: 24px; gap: 0; min-width: 0; }
+#root .heritage-card-content :is(h3, p) { overflow-wrap: break-word; }
+#root .heritage-card-footer {
+  gap: 12px; padding-top: 16px; margin-top: auto; align-items: center;
+}
+#root .heritage-card-footer > span { flex: 1 1 120px; min-width: 0; text-align: left; }
+#root .heritage-card-footer button { flex: 0 1 auto; }
+#root .card-progress { margin-block: 8px; row-gap: 4px; }
+#root .four-practice-link { width: 100%; margin-top: 12px; }
+#root .retro-section { margin-top: 16px; padding-top: clamp(32px, 5vw, 48px); }
+#root .heritage-footer { gap: 16px 32px; padding-block: 32px 40px; }
+#root .heritage-footer > * { min-width: 0; }
+
+/* Tablet: hero stacks, cards stay two-up with room to breathe. */
+@media (max-width: 1024px) {
+  #root .heritage-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  #root .welcome-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  #root .together-card { max-width: 640px; width: 100%; }
+  #root .play-together-guide ol { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phones: one card per row well before text gets squeezed. */
+@media (max-width: 640px) {
+  #root .heritage-game-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  #root .heritage-card-content { padding: 20px; }
+  #root .heritage-card-footer button { width: 100%; flex-basis: 100%; }
+  #root .welcome-actions > * { flex: 1 1 100%; width: 100%; }
+  #root .game-category-nav a { flex: 1 1 140px; }
+  #root .heritage-footer a { margin-left: 0; }
+  #root .display-settings button { flex: 1 1 140px; }
+  #root .practice-heading { margin-bottom: 24px; }
+}
+/* Smallest phones (~320px): tighter frame, still no touching edges. */
+@media (max-width: 380px) {
+  #root .heritage-home, #root .display-settings { padding-inline: 16px; }
+  #root .heritage-card-content { padding: 16px; }
+  #root .play-together-guide { padding: 20px 16px; }
+  #root .heritage-brand > span { width: 44px; height: 44px; flex: 0 0 auto; }
+  #root .heritage-nav .language-switcher button { min-width: 48px; padding-inline: 10px; }
+  #root .display-settings button { flex-basis: 120px; padding-inline: 10px; }
+  #root .together-copy { padding: 20px 16px; }
+}
+
+/* Game shell: header wraps instead of squeezing, frame padding scales. */
+#root .game-page { padding-inline: clamp(8px, 2vw, 16px) !important; }
+#root .game-page .game-header { flex-wrap: wrap !important; row-gap: 8px; padding: 12px !important; }
+#root .game-page .game-title-block { flex: 1 1 180px; min-width: 0; }
+#root .game-page .game-header-actions {
+  flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px;
+}
+#root .measured-game-layout { gap: 8px !important; padding: clamp(8px, 1.5vw, 12px) !important; }
+#root .measured-game-layout .game-essential-controls { gap: 8px; min-width: 0; }
+#root .measured-game-layout[data-wide="true"] .game-essential-controls { padding: 8px; }
+
+/* Score pills: real side padding so numbers never hug the border
+   (fixes Player 2 "0" sitting on the right edge). */
+#root .measured-game-layout .player-scoreboard { gap: 8px; }
+#root .measured-game-layout .player-score,
+#root .game-page .marble-redesign .marble-hud .player-score {
+  padding: 8px 14px !important; gap: 10px; box-sizing: border-box;
+}
+#root .measured-game-layout .player-score-name { flex: 1 1 auto; min-width: 0; }
+#root .measured-game-layout .player-score-value {
+  flex: 0 0 auto; padding-inline: 4px; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Difficulty picker: buttons wrap to a new row rather than letting
+   "Medium"/"Difficult" overflow their borders in the narrow sidebar. */
+#root .ready-level-picker { flex-wrap: wrap; gap: 8px; width: 100%; box-sizing: border-box; }
+#root .ready-level-picker button {
+  flex: 1 1 88px; min-width: 0; padding: 10px 14px;
+  font-size: clamp(.82rem, 2.6vw, .95rem); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* HUD / status / toolbars: even gaps, wrapping, no clipped labels. */
+#root .measured-game-layout :is(.play-status-bar, .arcade-status) {
+  padding: 8px 12px !important; gap: 6px 12px; row-gap: 6px;
+}
+#root .measured-game-layout :is(.play-status-bar, .arcade-status) > * { min-width: 0; }
+#root .measured-game-layout .mobile-game-toolbar { gap: 8px; }
+#root .measured-game-layout .mobile-game-toolbar > * { flex: 1 1 96px; min-width: 0; }
+#root .measured-game-layout :is(button, summary) { line-height: 1.3; overflow-wrap: break-word; }
+#root .measured-game-layout .stick-pick-controls { gap: 8px !important; }
+#root .measured-game-layout .arcade-controls { gap: 8px !important; }
+
+/* Handover / ready / end / rematch: centred, padded, never edge-to-edge. */
+#root :is(.turn-handover, .marble-ready-card) {
+  width: min(100%, 560px); margin-inline: auto; box-sizing: border-box;
+  padding: clamp(16px, 3vw, 24px); gap: 12px;
+}
+#root .match-again {
+  width: min(94vw, 560px); box-sizing: border-box; flex-wrap: wrap;
+  justify-content: center; text-align: center;
+}
+#root .match-again > * { min-width: 0; }
+#root .play-guide { box-sizing: border-box; padding: clamp(16px, 4vw, 24px); }
+#root .competition-card { box-sizing: border-box; padding: clamp(20px, 4vw, 40px); }
+#root .competition-card :is(input, select, button) { max-width: 100%; box-sizing: border-box; }
+#root .standings-table-wrap { max-width: 100%; }
+
+/* Larger text: rem spacing scales with type; allow rows to wrap
+   instead of clipping when labels grow. */
+html[data-large-text="true"] #root :is(.heritage-nav, .welcome-actions, .game-category-nav, .heritage-card-footer, .display-settings) {
+  flex-wrap: wrap;
+}
+html[data-large-text="true"] #root .heritage-card-footer button { flex-basis: 100%; width: 100%; }
+html[data-large-text="true"] #root .ready-level-picker button { flex-basis: 104px; }
+
+/* Short landscape (phones on their side): compact shell spacing so
+   the board keeps its one-screen fit. */
+@media (max-height: 450px) and (orientation: landscape) {
+  #root .measured-game-layout { gap: 6px !important; padding: 8px !important; }
+  #root .measured-game-layout .game-essential-controls { gap: 6px; }
+  #root .game-page .game-header { padding: 8px !important; }
+  #root :is(.turn-handover, .marble-ready-card) { padding: 12px 16px; gap: 8px; }
+}
+/* Handover wrapper carries no padding of its own — the ready card inside
+   does — so the narrow sidebar is not double-padded. */
+#root .turn-handover { padding: 0; width: 100%; }
+#root .marble-ready-card { width: 100%; }
