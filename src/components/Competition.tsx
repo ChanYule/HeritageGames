@@ -1,3 +1,4 @@
+import { periodKey, stampChallenge } from "./ChallengeBadges";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
@@ -178,6 +179,7 @@ export default function Competition({
   const [difficulty, setDifficulty] = useState<Challenge["difficulty"]>("easy");
   const [unavailable, setUnavailable] = useState(loaded.unavailable);
   const [editing, setEditing] = useState(false);
+  const [period, setPeriod] = useState<"day"|"week"|null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const cleanNames = names.map(
     (name, i) => name.trim() || t("Player {0}", i + 1),
@@ -193,6 +195,7 @@ export default function Competition({
   ]);
   useEffect(() => {
     if (!session || editing) return;
+    stampChallenge(session);
     try {
       localStorage.setItem(challengeStorageKey, JSON.stringify(session));
       setUnavailable(false);
@@ -206,6 +209,7 @@ export default function Competition({
     </p>
   ) : null;
   const newChallenge = () => {
+    setPeriod(null);
     setSession(null);
     setScreen("choose");
     setEditing(false);
@@ -221,19 +225,20 @@ export default function Competition({
   };
   const review = () => {
     if (!validPlayerNames(cleanNames)) return;
-    setSession(
-      createChallenge(
+    const next = createChallenge(
         type,
         cleanNames,
         type === "full" ? challengeGames : selectedGames,
         difficulty,
-      ),
-    );
+      );
+    if (period) next.period = periodKey(period);
+    setSession(next);
     setEditing(false);
     setScreen("event");
   };
   const edit = (next: "choose" | "players") => {
     if (!session) return;
+    setPeriod(session.period?.startsWith("day-") ? "day" : session.period ? "week" : null);
     setType(session.type);
     setGames([...session.games]);
     setNames(session.players.map((p) => p.name));
@@ -313,6 +318,17 @@ export default function Competition({
         <section className="challenge-card">
           <p className="eyebrow">{t("Step {0} of 3", 1)}</p>
           <h2>{t("Choose Your Challenge")}</h2>
+          <div className="period-choices" role="group" aria-label={t("Challenge schedule")}>
+            {([null,"day","week"] as const).map(value=><button key={value ?? "custom"} type="button"
+              aria-pressed={period===value} onClick={()=>{
+                setPeriod(value);
+                if (!value) return;
+                setType(value==="week" ? "full" : "quick");
+                setGames(["marbles","pick-up-sticks"]);
+                setDifficulty("easy");
+              }}>{t(value === "day" ? "Daily challenge" : value === "week" ? "Weekly challenge" : "Choose games")}</button>)}
+          </div>
+          {period && <p>{t("Same layouts for everyone. A new set starts on the next Singapore day or Monday.")}</p>}
           <div className="challenge-mode-cards">
             {(["quick", "full"] as const).map((mode) => (
               <button
@@ -321,6 +337,7 @@ export default function Competition({
                 className={type === mode ? "is-selected" : ""}
                 aria-pressed={type === mode}
                 onClick={() => {
+                  setPeriod(null);
                   setType(mode);
                   if (mode === "quick" && selectedGames.length !== 2)
                     setGames(["marbles", "tin-can-knockdown"]);
@@ -349,6 +366,7 @@ export default function Competition({
                 <button
                   type="button"
                   key={game}
+                  disabled={Boolean(period)}
                   aria-pressed={selectedGames.includes(game)}
                   className={selectedGames.includes(game) ? "is-selected" : ""}
                   onClick={() =>
@@ -452,7 +470,8 @@ export default function Competition({
               <button
                 key={level}
                 type="button"
-                aria-pressed={difficulty === level}
+                disabled={Boolean(period)}
+              aria-pressed={difficulty === level}
                 className={difficulty === level ? "is-selected" : ""}
                 onClick={() => setDifficulty(level)}
               >
@@ -517,6 +536,7 @@ export default function Competition({
       playerNames: labels,
       playerColours: colours,
       competitionMode: true,
+      challengeTimer: session.challengeTimer === true,
       onComplete: finish,
       individualAttempt: individual,
       fixedDifficulty: session.difficulty,
@@ -608,6 +628,11 @@ export default function Competition({
               </div>
             ))}
           </div>
+          {session.games.some(key => key === "marbles" || key === "pick-up-sticks") &&
+            <label><input type="checkbox" checked={Boolean(session.challengeTimer)} onChange={event => setSession({...session, challengeTimer:event.target.checked})} />
+              {t(session.challengeTimer ? "Challenge timer · 45 seconds" : "Relaxed · No timer")}
+            </label>}
+          {session.period && <p>{t("Challenge stamp")} · {session.period.slice(-10)}</p>}
           <h3>{t("Game order")}</h3>
           <ol className="challenge-game-order">
             {session.games.map((game) => (
@@ -692,7 +717,7 @@ export default function Competition({
               </div>
             ))}
           </div>
-          <p>{t(attemptHint(round.game))}</p>
+          <p>{t(!session.challengeTimer && round.game === "pick-up-sticks" ? "Disturbing another stick ends your attempt." : attemptHint(round.game))}</p>
           {round.replays > 0 && round.attempts.length < 2 && (
             <p>{t("Drawn semi-final: play again to decide who advances.")}</p>
           )}
@@ -769,6 +794,7 @@ export default function Competition({
       <section className="challenge-card challenge-centred challenge-champion">
         <Trophy size={56} aria-hidden="true" />
         <p className="eyebrow">{t("Challenge Complete")}</p>
+        <p className="stamp-award"><Trophy size={24}/>{t("Challenge stamp earned")}</p>
         <h2>
           {t(
             champions.length > 1

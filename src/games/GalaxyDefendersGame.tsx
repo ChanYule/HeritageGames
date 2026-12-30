@@ -1,7 +1,8 @@
+import { useSession } from "../components/GameSession";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import GamePlayArea from "../components/GamePlayArea";
 import { t, useLanguage } from "../i18n";
-import { readArcadeMute, writeArcadeMute } from "./arcadePreferences";
+import { useMute } from "../components/SoundToggle";
 import { GalaxyEngine } from "./galaxyDefenders/engine";
 import { GalaxyInput, type Action } from "./galaxyDefenders/input";
 import { GalaxyAudio } from "./galaxyDefenders/audio";
@@ -14,9 +15,9 @@ import type { Mode } from "./galaxyDefenders/types";
 import "./galaxyDefenders/galaxyDefenders.css";
 
 type View = "main" | "help" | "scores" | "difficulty" | "settings";
-type Settings = { mode: Mode; autoFire: boolean; muted: boolean; reduced: boolean; control: "buttons" | "drag" };
+type Settings = { mode: Mode; autoFire: boolean; reduced: boolean; control: "buttons" | "drag" };
 function preferences(): Settings {
-  const defaults: Settings = { mode: "beginner", autoFire: true, muted: readArcadeMute(), reduced: typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, control: "buttons" };
+  const defaults: Settings = { mode: "beginner", autoFire: true, reduced: typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, control: "buttons" };
   try {
     const raw = JSON.parse(localStorage.getItem("galaxy_defenders_settings_v1") ?? "null");
     if (raw && typeof raw === "object") {
@@ -30,6 +31,8 @@ export default function GalaxyDefendersGame({ onExit, onRegisterExit }: { onExit
   useLanguage();
   const [settings, setSettings] = useState(preferences);
   const settingsRef = useRef(settings); settingsRef.current = settings;
+  const session = useSession();
+  const [firstRun, setFirstRun] = useState<number | null>(null);
   const [store] = useState(browserScores), [submission] = useState(() => new ScoreSubmission());
   const [audio] = useState(() => new GalaxyAudio());
   const [engine] = useState(() => { const game = new GalaxyEngine(Math.random, sound => audio.effect(sound)); game.reset(settings.mode, "menu"); return game; });
@@ -57,10 +60,11 @@ export default function GalaxyDefendersGame({ onExit, onRegisterExit }: { onExit
     if (engine.phase !== "menu") return;
     setSettings(s => ({ ...s, mode, autoFire: MODES[mode].autoFire })); engine.reset(mode, "menu"); setBest(readBest(store, mode)); setScoreMode(mode); syncHud();
   };
+  const muted = useMute();
   useEffect(() => {
-    audio.setMuted(settings.muted); writeArcadeMute(settings.muted);
+    audio.setMuted(muted);
     try { localStorage.setItem("galaxy_defenders_settings_v1", JSON.stringify(settings)); } catch { /* Session-only preferences. */ }
-  }, [settings, audio]);
+  }, [settings, audio, muted]);
   useEffect(() => {
     const context = canvas.current?.getContext("2d"); if (!context) return;
     const unbind = input.bind(window, () => engine.phase === "playing",
@@ -81,11 +85,21 @@ export default function GalaxyDefendersGame({ onExit, onRegisterExit }: { onExit
   useEffect(() => {
     if (hud.phase !== "gameover" || recorded.current) return;
     recorded.current = true; clear();
+    if (session.mode === "practice") { session.endPractice(); return; }
+    session.record(engine.score);
     const previous = readBest(store, engine.mode); setNewRecord(engine.score > previous); setBest(Math.max(previous, engine.score));
     setStorageError(!recordResult(store, { name: "AAA", score: engine.score, wave: engine.wave, mode: engine.mode }));
     if (engine.score > previous) audio.effect("record");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hud.phase, engine, store, audio]);
+  useEffect(() => {
+    if (session.mode !== "practice" || hud.phase !== "playing") return;
+    const timer = window.setTimeout(() => {
+      engine.pause();
+      session.endPractice();
+    },15000);
+    return () => clearTimeout(timer);
+  },[session.mode,hud.phase,engine]);
   const overlay = hud.phase === "menu" || hud.phase === "paused" || hud.phase === "gameover";
   useEffect(() => { if (hud.phase === "transition") { input.clear(); pointers.current.clear(); setPressed({}); } }, [hud.phase, input]);
   useEffect(() => { if (overlay) overlayRef.current?.querySelector<HTMLElement>("button,input,select")?.focus({ preventScroll: true }); }, [overlay, view, confirm, hud.phase]);
@@ -125,9 +139,20 @@ export default function GalaxyDefendersGame({ onExit, onRegisterExit }: { onExit
           : view === "help" ? <><h2>{t("How to Play")}</h2><div className="galaxy-instructions"><p><strong>{t("MOVE")}</strong>{t("Move left and right to avoid enemy attacks.")}</p><p><strong>{t("SHOOT")}</strong>{t("Fire your lasers to destroy aliens.")}</p><p><strong>{t("SURVIVE")}</strong>{t("Stop the aliens before they reach the dashed defence line. Reaching the line ends the game.")}</p><p><strong>{t("SCORE")}</strong>{t("Red: 30 · Green: 20 · Purple: 10 · Clear a wave: +100")}</p></div><p>{typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches ? t("Hold LEFT or RIGHT while holding FIRE. Auto Fire can shoot for you.") : t("Left/Right or A/D: move. Hold Space: fire. P: pause.")}</p><p>{t("You have three lives. After a hit, the cyan outline protects you briefly.")}</p><button className="galaxy-primary" onClick={() => hud.phase === "menu" ? start() : setView("main")}>{t(hud.phase === "menu" ? "Start Game" : "Back")}</button></>
           : view === "scores" ? leaderboard()
           : view === "difficulty" ? <><h2>{t("Choose Difficulty")}</h2>{modePicker}<p>{t("Beginner and Classic scores are ranked separately.")}</p><button className="galaxy-primary" onClick={start}>{t("Start Game")}</button><button onClick={() => setView("main")}>{t("Back")}</button></>
-          : view === "settings" ? <><h2>{t("Settings")}</h2><label><input type="checkbox" checked={settings.autoFire} onChange={event => setSettings(s => ({ ...s, autoFire: event.target.checked }))} />{t("Auto Fire")}</label><label><input type="checkbox" checked={settings.muted} onChange={event => setSettings(s => ({ ...s, muted: event.target.checked }))} />{t("Mute sound")}</label><label><input type="checkbox" checked={settings.reduced} onChange={event => setSettings(s => ({ ...s, reduced: event.target.checked }))} />{t("Reduced motion")}</label><label>{t("Touch movement")}<select value={settings.control} onChange={event => { clear(); setSettings(s => ({ ...s, control: event.target.value === "drag" ? "drag" : "buttons" })); }}><option value="buttons">{t("Left / Right buttons")}</option><option value="drag">{t("Drag to move")}</option></select></label><p>{t("Drag horizontally anywhere in the playfield. The ship follows without jumping to your finger.")}</p><button onClick={() => setView("main")}>{t("Back")}</button></>
-          : hud.phase === "menu" ? <><GalaxyArtwork /><h2>{t("Galaxy Defenders")}</h2><p>{t("Protect Earth from the alien invasion.")}</p><span>{t(modeLabel[settings.mode])} · {t(settings.autoFire ? "Auto Fire On" : "Auto Fire Off")}</span><button className="galaxy-primary" onClick={start}>{t("Start Game")}</button><button onClick={() => setView("difficulty")}>{t("Choose Difficulty")}</button><div className="galaxy-menu-links"><button onClick={() => setView("help")}>{t("How to Play")}</button><button onClick={() => setView("scores")}>{t("High Scores")}</button><button onClick={() => setView("settings")}>{t("Settings")}</button></div></>
-          : hud.phase === "paused" ? <><h2>{t("PAUSED")}</h2><p>{t("Score")}: {hud.score.toLocaleString()} · {t("Wave {0}", hud.wave)}</p><button className="galaxy-primary" onClick={resume}>{t("Resume")}</button><button onClick={() => setConfirm("restart")}>{t("Restart")}</button><button onClick={() => setSettings(s => ({ ...s, muted: !s.muted }))}>{t(settings.muted ? "Sound Off" : "Sound On")}</button><button onClick={() => setView("help")}>{t("How to Play")}</button><button onClick={() => setConfirm("exit")}>{t("Exit Game")}</button></>
+          : view === "settings" ? <><h2>{t("Settings")}</h2><label><input type="checkbox" checked={settings.autoFire} onChange={event => setSettings(s => ({ ...s, autoFire: event.target.checked }))} />{t("Auto Fire")}</label><label><input type="checkbox" checked={settings.reduced} onChange={event => setSettings(s => ({ ...s, reduced: event.target.checked }))} />{t("Reduced motion")}</label><label>{t("Touch movement")}<select value={settings.control} onChange={event => { clear(); setSettings(s => ({ ...s, control: event.target.value === "drag" ? "drag" : "buttons" })); }}><option value="buttons">{t("Left / Right buttons")}</option><option value="drag">{t("Drag to move")}</option></select></label><p>{t("Drag horizontally anywhere in the playfield. The ship follows without jumping to your finger.")}</p><button onClick={() => setView("main")}>{t("Back")}</button></>
+          : hud.phase === "menu" ? <><GalaxyArtwork /><h2>{t("Galaxy Defenders")}</h2><p>{t("Guard Marina Bay from the next wave.")}</p><span>{t(modeLabel[settings.mode])} · {t(settings.autoFire ? "Auto Fire On" : "Auto Fire Off")}</span><button className="galaxy-primary" onClick={start}>{t("Start Game")}</button><button onClick={() => setView("difficulty")}>{t("Choose Difficulty")}</button><div className="galaxy-menu-links"><button onClick={() => setView("help")}>{t("How to Play")}</button><button onClick={() => setView("scores")}>{t("High Scores")}</button><button onClick={() => setView("settings")}>{t("Settings")}</button></div></>
+          : hud.phase === "paused" ? <><h2>{t("PAUSED")}</h2><p>{t("Score")}: {hud.score.toLocaleString()} · {t("Wave {0}", hud.wave)}</p><button className="galaxy-primary" onClick={resume}>{t("Resume")}</button><button onClick={() => setConfirm("restart")}>{t("Restart")}</button><button onClick={() => setView("help")}>{t("How to Play")}</button><button onClick={() => setConfirm("exit")}>{t("Exit Game")}</button></>
+          : session.mode === "duel" ? <>
+            <h2>{t(firstRun === null ? "Pass to Player 2" : "Duel results")}</h2>
+            <p>{t("Player 1")} · {firstRun ?? hud.score}</p>
+            {firstRun !== null && <><p>{t("Player 2")} · {hud.score}</p>
+              <strong>{firstRun === hud.score ? t("It's a draw!") : t("{0} wins!", t(firstRun > hud.score ? "Player 1" : "Player 2"))}</strong></>}
+            <button className="galaxy-primary" onClick={() => {
+              setFirstRun(firstRun === null ? hud.score : null);
+              start();
+            }}>{t(firstRun === null ? "Player 2 is ready" : "Play Again")}</button>
+            <button onClick={onExit}>{t("All games")}</button>
+          </>
           : <><h2>{t("GAME OVER")}</h2><p>{t(hud.reason === "invasion" ? "The aliens reached the defence line." : "Your last ship was lost.")}</p><p>{t(modeLabel[hud.mode])}</p>{newRecord && <strong className="galaxy-record">★ {t("NEW HIGH SCORE")} ★</strong>}<dl className="galaxy-results"><div><dt>{t("Final Score")}</dt><dd>{hud.score.toLocaleString()}</dd></div><div><dt>{t("Wave Reached")}</dt><dd>{hud.wave}</dd></div><div><dt>{t("Aliens Destroyed")}</dt><dd>{hud.destroyed}</dd></div><div><dt>{t("Best Score")}</dt><dd>{best.toLocaleString()}</dd></div></dl>{!saved && qualifies(hud.score, readScores(store, hud.mode)) && <form onSubmit={event => { event.preventDefault(); save(); }}><label htmlFor="galaxy-name">{t("Name for local scores")}</label><input id="galaxy-name" value={name} maxLength={12} onChange={event => setName(event.target.value)} placeholder="AAA" /><button type="submit">{t("Save Score")}</button></form>}{saved && <p role="status">{t("Score saved")}</p>}{storageError && <p role="status">{t("Browser storage is unavailable. This score may not be saved.")}</p>}<button className="galaxy-primary" onClick={start}>{t("Play Again")}</button><button onClick={() => { setScoreMode(hud.mode); setView("scores"); }}>{t("View Leaderboard")}</button><button onClick={() => { engine.reset(settings.mode, "menu"); setView("difficulty"); syncHud(); }}>{t("Choose Difficulty")}</button><button onClick={onExit}>{t("Return to Retro Arcade")}</button></>}
         </div>
       </div>}

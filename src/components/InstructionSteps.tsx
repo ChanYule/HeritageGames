@@ -12,7 +12,7 @@ type Props = {
 
 export default function InstructionSteps({ title, objective, steps, tip }: Props) {
   useLanguage();
-  const [open, setOpen] = useState(() => typeof window === "undefined" || typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 900px)").matches);
+  const [open, setOpen] = useState(false);
   const contentId = useId();
 
   return (

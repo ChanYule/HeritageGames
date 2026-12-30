@@ -1,3 +1,6 @@
+import HeritageStory from "./HeritageStory";
+import { ChallengeBadges } from "./ChallengeBadges";
+import { readProgress } from "./GameSession";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Check, Heart, Trophy, Users2 } from "lucide-react";
 import { games, arcadeGames } from "../gameCatalog";
@@ -7,6 +10,8 @@ import { SkyArtwork } from "../games/sky1942/SkyArtwork";
 import { GalaxyArtwork } from "../games/galaxyDefenders/GalaxyArtwork";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { challengeStorageKey, restoreChallenge } from "../competition";
+
+const panorama = "/void-deck-panorama.png";
 
 function GameArtwork({ game }: { game: HeritageGameKey }) {
   return <svg viewBox="0 0 360 200" aria-hidden="true" focusable="false">
@@ -20,6 +25,28 @@ function GameArtwork({ game }: { game: HeritageGameKey }) {
     {game === "carom" && <><rect x="77" y="20" width="206" height="164" rx="16" fill="#9a6136"/><rect x="93" y="35" width="174" height="134" rx="7" fill="#e9ca8e"/>{[[103,44],[257,44],[103,160],[257,160]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="12" fill="#26352f"/>)}{[[145,82],[180,77],[215,82],[160,116],[200,116],[180,145]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="11" fill={i%2 ? "#ba5b43" : "#faf0d4"} stroke="#754d37" strokeWidth="2"/>)}</>}
     {game === "tin-can-knockdown" && <><path d="M65 171h230" stroke="#855b3c" strokeWidth="14" strokeLinecap="round"/>{[[130,112],[180,112],[230,112],[155,62],[205,62],[180,12]].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="45" height="55" rx="8" fill="#77a8ae" stroke="#3b6a73" strokeWidth="3"/><ellipse cx={Number(x)+22} cy={y} rx="21" ry="5" fill="#dce7dc"/><circle cx={Number(x)+22} cy={Number(y)+29} r="10" fill="#f7e8b4"/></g>)}</>}
   </svg>;
+}
+
+function GameProgress({game}:{game:GameKey}) {
+  const progress = readProgress(game);
+  const guide: Record<GameKey,string> = {
+    marbles:"10–15 min · Easy · Try relaxed play",
+    "pick-up-sticks":"5–10 min · Gentle · Good for seniors",
+    carom:"10 min or full board · Medium",
+    "tin-can-knockdown":"5–15 min · Easy · Good for seniors",
+    "sky-1942":"5–10 min · Easy speed available",
+    "galaxy-defenders":"5–10 min · Beginner with auto fire"
+  };
+  const levels = game === "pick-up-sticks" || game === "marbles" ? ["easy","medium","difficult"] :
+    game === "tin-can-knockdown" ? ["1","2","3","4","5"] : game === "carom" ? ["board","short"] : [];
+  return <div className="card-progress">
+    <span>{t(guide[game])}</span>
+    {progress && <strong>{t("Personal best · {0}",progress.best)}</strong>}
+    {levels.map(level=>{
+      const result = readProgress(game+"."+level);
+      return result && <span key={level}>{t(level === "board" ? "Single board" : level === "short" ? "10-minute board" : level[0].toUpperCase()+level.slice(1))} · {result.best} {"★".repeat(result.stars)}</span>;
+    })}
+  </div>;
 }
 
 export default function Home({ onPlay, onCompetition }: { onPlay: (key: GameKey) => void; onCompetition: (game?: HeritageGameKey) => void }) {
@@ -47,7 +74,7 @@ export default function Home({ onPlay, onCompetition }: { onPlay: (key: GameKey)
         <div className="welcome-reassurance"><Check size={18}/>{t("No sign-up. Just choose a game and play.")}</div>
       </div>
       <aside className="together-card" aria-label={t("A friendly Challenge")}>
-        <div className="together-art"><GameArtwork game="tin-can-knockdown"/><span className="together-seal"><Users2 size={22}/>{t("2–4 players")}</span></div>
+        <div className="together-art"><img className="void-deck-print" src={panorama} alt={t("Neighbours playing together beneath a housing block.")}/><span className="together-seal"><Users2 size={22}/>{t("2–4 players")}</span></div>
         <div className="together-copy"><span className="welcome-eyebrow">{t("ONE DEVICE. EVERYONE INCLUDED.")}</span><h2>{t("Heritage Games Challenge")}</h2><p>{t("Add your names. Take turns. Cheer each other on. We keep the scores for you.")}</p><span className="together-note"><Check size={18}/>{t("Time to get ready before every turn")}</span></div>
       </aside>
     </section>
@@ -57,18 +84,19 @@ export default function Home({ onPlay, onCompetition }: { onPlay: (key: GameKey)
       <li><span>3</span><div><h3>{t("Play and cheer")}</h3><p>{t("Follow the names on screen. Scores are saved after every attempt.")}</p></div></li>
     </ol><button className="heritage-primary" onClick={() => onCompetition()}><Trophy size={21}/>{savedCompetition ? competitionLabel : t("Start Challenge")}<ArrowRight size={20}/></button></section>
     <nav className="game-category-nav" aria-label={t("Game categories")}><a href="#games">{t("Heritage Games")}</a><a href="#retro-arcade">{t("Retro Arcade")}</a></nav>
+    <ChallengeBadges />
     <section id="games" className="practice-section" aria-labelledby="practice-title">
       <div className="practice-heading"><div><p className="welcome-eyebrow">{t("YOUR CHILDHOOD FAVOURITES")}</p><h2 id="practice-title">{t("Singapore Heritage Games")}</h2></div><p>{t("Relive your favourite childhood games.")}</p></div>
       <div className="heritage-game-grid">{games.map((game, index)=><article key={game.key} className={`heritage-game-card heritage-art-${game.key}`}>
         <div className="heritage-card-art"><GameArtwork game={game.key}/><span className="heritage-card-number">0{index+1}</span></div>
-        <div className="heritage-card-content"><p className="heritage-card-players"><Users2 size={17}/>{t(game.players)}</p><h3>{t(game.title)}</h3><p>{t(game.description)}</p><div className="heritage-card-footer"><span>{t(game.control)}</span><button onClick={()=>onPlay(game.key)} aria-label={t("Play {0}", t(game.title))}>{t("Play Game")}<ArrowRight size={20}/></button></div><button className="four-practice-link" onClick={() => onCompetition(game.key)} aria-label={t("Challenge with {0}", t(game.title))}>{t("Add to Challenge")}</button></div>
+        <div className="heritage-card-content"><p className="heritage-card-players"><Users2 size={17}/>{t(game.players)}</p><h3>{t(game.title)}</h3><GameProgress game={game.key} /><HeritageStory game={game.key} /><p>{t(game.description)}</p><div className="heritage-card-footer"><span>{t(game.control)}</span><button onClick={()=>onPlay(game.key)} aria-label={t("Play {0}", t(game.title))}>{t("Play Game")}<ArrowRight size={20}/></button></div><button className="four-practice-link" onClick={() => onCompetition(game.key)} aria-label={t("Challenge with {0}", t(game.title))}>{t("Add to Challenge")}</button></div>
       </article>)}</div>
     </section>
     <section id="retro-arcade" className="practice-section retro-section" aria-labelledby="retro-title">
-      <div className="practice-heading"><div><p className="welcome-eyebrow">{t("ONE PLAYER. A NEW ADVENTURE.")}</p><h2 id="retro-title">{t("Retro Arcade")}</h2></div><p>{t("Classic arcade action, brought to your screen.")}</p></div>
+      <div className="practice-heading"><div><p className="welcome-eyebrow">{t("SINGAPORE AFTER DARK")}</p><h2 id="retro-title">{t("Retro Arcade")}</h2></div><p>{t("Classic arcade action, brought to your screen.")}</p></div>
       <div className="heritage-game-grid retro-game-grid">{arcadeGames.map(game => <article className="heritage-game-card retro-game-card" key={game.key}>
         <div className={`heritage-card-art ${game.key === "galaxy-defenders" ? "galaxy-card-art" : "sky-card-art"}`}>{game.key === "galaxy-defenders" ? <GalaxyArtwork /> : <><span className="sky-card-cloud" aria-hidden="true"/><SkyArtwork /></>}<span className="sky-card-badge">{t("Retro Arcade")}</span></div>
-        <div className="heritage-card-content"><p className="heritage-card-players"><Users2 size={17}/>{t(game.players)}</p><h3>{t(game.title)}</h3><strong className="sky-card-subtitle">{t(game.subtitle)}</strong><p>{t(game.description)}</p><div className="heritage-card-footer"><span>{t(game.control)}</span><button onClick={() => onPlay(game.key)} aria-label={t("Play {0}", game.title)}>{t("Play Now")}<ArrowRight size={20}/></button></div></div>
+        <div className="heritage-card-content"><p className="heritage-card-players"><Users2 size={17}/>{t(game.players)}</p><h3>{t(game.title)}</h3><GameProgress game={game.key} /><HeritageStory game={game.key} /><strong className="sky-card-subtitle">{t(game.key === "sky-1942" ? "Harbour patrol · Singapore" : "Guard Marina Bay from the next wave.")}</strong><p>{t(game.description)}</p><div className="heritage-card-footer"><span>{t(game.control)}</span><button onClick={() => onPlay(game.key)} aria-label={t("Play {0}", game.title)}>{t("Play Now")}<ArrowRight size={20}/></button></div></div>
       </article>)}</div>
     </section>
     <footer className="heritage-footer"><strong>{t("Heritage Games")}</strong><span>{t("Made for memories. Played together.")}</span><a href="#main-content">{t("Back to top ↑")}</a></footer>

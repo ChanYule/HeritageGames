@@ -148,3 +148,37 @@ for(const[x,vx]of [[160,16.2],[740,-16.2]])test(`Marbles physics and colour scor
  assert.equal(shot.complete,true);assert.equal(shot.first.colour,'Red');assert.equal(m.scoreMarbleShot(shot,'Red').points,100);
  m.returnShooterToStart(board);assert.equal(board[1].x,m.MARBLES_LAUNCH.x);assert.equal(board[1].y,m.MARBLES_LAUNCH.y);
 });
+
+test('Wrong first contact returns every exit. Mixed shots only bank scored targets', () => {
+  for (const first of ['Red','Blue']) {
+    const board = [marble(0,'Red',780,330), marble(1,'Blue',780,330), marble(2,'Green',700,330)];
+    const shot = m.createMarbleShot('Red');
+    shot.complete = true;
+    shot.first = { id: 1, colour: first };
+    for (const ball of board.slice(0,2)) {
+      ball.captured = true;
+      shot.captured.push({ id:ball.id, colour:ball.group });
+    }
+    const result = m.resolveMarbleTurn(shot,'Red',board,0);
+    assert.equal(result.returned, first === 'Red' ? 1 : 2);
+    assert.equal(result.nextTarget, first === 'Red' ? 'Blue' : 'Red');
+    assert.equal(result.finished,false);
+    const live = board.filter(ball=>!ball.captured);
+    assert.equal(live.length,3-result.count);
+    for (const ball of live) {
+      assert.ok(Math.hypot(ball.x-450,ball.y-330) <= 270);
+      for (const other of live) if (ball !== other) assert.ok(Math.hypot(other.x-ball.x,other.y-ball.y)>=36);
+    }
+    assert.equal(m.resolveMarbleTurn(shot,'Red',board,0),null);
+  }
+});
+test('First throw and direct base shots topple tins and settle promptly', () => {
+  for (const degrees of [12,15]) {
+    const w = g.createSlingWorld();
+    const pull = g.MAX_PULL * .75;
+    const angle = degrees * Math.PI / 180;
+    g.launchSling(w,-Math.cos(angle)*pull,-Math.sin(angle)*pull);
+    assert.ok(settle(w)<480);
+    assert.ok(w.score>=100);
+  }
+});

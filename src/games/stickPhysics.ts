@@ -16,9 +16,17 @@ export function createSticks(difficulty:Difficulty, seed = Math.floor(Math.rando
   const c=stickTuning[difficulty];
   // Valuable sticks are generally lower in the stack. The highest layer always has a free lift.
   const tones=Array.from({length:c.count},(_,id)=>palette[id===0 ? 4 : id%5]).sort((a,b)=>b.points-a.points);
+  const pattern = seed % 3;
   return Array.from({length:c.count},(_,id)=>{
     const tone=tones[id];
-    return {id,x:450+(random()-.5)*c.spread,y:280+(random()-.5)*140,length:c.length+random()*35,width:8,angle:random()*180,...tone,removed:false};
+    const x = (random()-.5)*c.spread;
+    const y = (random()-.5)*140;
+    const length = c.length+random()*35;
+    const angle = random()*180;
+    // Three reproducible heaps: scattered, fanned, and two crossing bundles.
+    if (pattern === 1) return {id,x:450+x*.68,y:300+y*.6,length,width:8,angle:35+100*id/c.count,...tone,removed:false};
+    if (pattern === 2) return {id,x:450+x*.5,y:280+y,length,width:8,angle:(id%2 ? 30 : 120)+angle*.24,...tone,removed:false};
+    return {id,x:450+x,y:280+y,length,width:8,angle,...tone,removed:false};
   });
 }
 export function endpoints(s:Stick) {

@@ -1,3 +1,4 @@
+import { skyline } from "../heritageScenery";
 import { ALIENS, PALETTE, SHIP } from "./entities";
 import { CONFIG as C } from "./config";
 import type { GalaxyEngine } from "./engine";
@@ -8,6 +9,42 @@ export function sprite(ctx: CanvasRenderingContext2D, rows: string[], x: number,
 export function renderGalaxy(ctx: CanvasRenderingContext2D, g: GalaxyEngine, reduced: boolean) {
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.fillStyle = "#030509"; ctx.fillRect(0, 0, C.width, C.height);
   for (let i = 0; i < 58; i++) { ctx.fillStyle = i % 3 ? "#5c6878" : "#95a0b0"; const size = i % 7 === 0 ? 2 : 1; ctx.fillRect((i * 137 + 19) % C.width, ((i * 79 + (reduced ? 0 : g.elapsed * 8)) % C.height), size, size); }
+  skyline(ctx,C.width,C.height);
+  // A small observation wheel on the promenade.
+  ctx.save();
+  ctx.strokeStyle="#37535b";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(69,C.height-50,39,0,Math.PI*2);
+  ctx.stroke();
+  for(let i=0;i<12;i++) {
+    const angle=i*Math.PI/6;
+    const x=69+39*Math.cos(angle), y=C.height-50+39*Math.sin(angle);
+    ctx.beginPath();
+    ctx.moveTo(69,C.height-50);
+    ctx.lineTo(x,y);
+    ctx.stroke();
+    ctx.fillStyle="#536164";
+    ctx.fillRect(x-4,y-2,8,5);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle="#37535b";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(69,C.height-50,39,0,Math.PI*2);
+  ctx.stroke();
+  for(let i=0;i<12;i++) {
+    const angle=i*Math.PI/6;
+    const x=69+39*Math.cos(angle), y=C.height-50+39*Math.sin(angle);
+    ctx.beginPath();
+    ctx.moveTo(69,C.height-50);
+    ctx.lineTo(x,y);
+    ctx.stroke();
+    ctx.fillStyle="#536164";
+    ctx.fillRect(x-4,y-2,8,5);
+  }
+  ctx.restore();
   const frame = reduced ? 0 : Math.floor(g.elapsed * 2) % 2;
   for (const a of g.aliens) if (a.alive) sprite(ctx, ALIENS[a.kind][frame], a.x, a.y, 2);
   for (const b of g.lasers) if (!b.dead) {

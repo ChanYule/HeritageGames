@@ -14,4 +14,4 @@ export const CONFIG = {
   bossBulletSpeed: 170, bossBulletSpeedGrowth: 6, stageTransition: 2.4,
 };
 export const enemyScores = { straight: 50, zigzag: 80, diver: 120 };
-export const pickupLabels = { gun: "WEAPON UPGRADED", shield: "SHIELD ACTIVATED", life: "EXTRA LIFE", loop: "BARREL ROLL +1" };
+export const pickupLabels = { gun: "KEPPEL · WEAPON UP", shield: "SENTOSA · SHIELD", life: "CHANGI · EXTRA LIFE", loop: "KALLANG · LOOP +1" };

@@ -1,3 +1,4 @@
+import { GameSession } from "./components/GameSession";
 import { t, useLanguage } from "./i18n";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
@@ -112,17 +113,18 @@ export default function App() {
       ) : !currentGame || !game ? (
         <Home key="home" onPlay={openGame} onCompetition={openCompetition} />
       ) : (
+        <GameSession game={currentGame} key={currentGame} solo={Boolean(soloPlayerName)}>
         <GameShell key={`${currentGame}-${soloPlayerName ?? "group"}`} title={game.title} subtitle={soloPlayerName ? t("Solo practice for {0}", soloPlayerName) : game.subtitle} onBack={() => { if (isArcadeGame(currentGame) && arcadeExitRef.current) arcadeExitRef.current(); else closeGame(); }} backLabel={isArcadeGame(currentGame) ? t("Retro Arcade") : t("All games")}>
-          {soloPlayerName && <p className="solo-practice-note">{t("Play both sides yourself. The colours help you see which side is active.")}</p>}
           {{
-            marbles: <MarblesGame playerNames={soloPlayerName ? [t("{0} · Blue", soloPlayerName), t("{0} · Red", soloPlayerName)] : undefined} />,
-            "pick-up-sticks": <PickUpSticksGame playerNames={soloPlayerName ? [t("{0} · Blue", soloPlayerName), t("{0} · Red", soloPlayerName)] : undefined} />,
-            carom: <ArcadeTargetGame kind="carom" playerNames={soloPlayerName ? [t("{0} · Blue", soloPlayerName), t("{0} · Red", soloPlayerName)] : undefined} />,
+            marbles: <MarblesGame />,
+            "pick-up-sticks": <PickUpSticksGame />,
+            carom: <ArcadeTargetGame kind="carom" />,
             "sky-1942": <Suspense fallback={<p role="status">{t("Loading arcade game…")}</p>}><Sky1942Game onExit={closeGame} onRegisterExit={registerArcadeExit} /></Suspense>,
             "galaxy-defenders": <Suspense fallback={<p role="status">{t("Loading arcade game…")}</p>}><GalaxyDefendersGame onExit={closeGame} onRegisterExit={registerArcadeExit} /></Suspense>,
-            "tin-can-knockdown": <ArcadeTargetGame kind="tin-can-knockdown" playerNames={soloPlayerName ? [t("{0} · Blue", soloPlayerName), t("{0} · Red", soloPlayerName)] : undefined} />,
+            "tin-can-knockdown": <ArcadeTargetGame kind="tin-can-knockdown" />,
           }[currentGame]}
         </GameShell>
+        </GameSession>
       )}
     </AnimatePresence>
     </>

@@ -6,11 +6,11 @@ const MAX = BOARD - MIN;
 const POCKETS = [[MIN, MIN], [MAX, MIN], [MIN, MAX], [MAX, MAX]];
 
 
-export function createCaromWorld(): CaromWorld {
+export function createCaromWorld(radius = 15): CaromWorld {
   const positions = [[300, 300]];
   // Two touching hexagonal rings, rather than twelve spaced coins on a circle.
   for (let ring = 1; ring <= 2; ring++) {
-    const vertices = Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * 31 * ring, Math.sin(i * Math.PI / 3) * 31 * ring]);
+    const vertices = Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * (radius * 2 + 1) * ring, Math.sin(i * Math.PI / 3) * (radius * 2 + 1) * ring]);
     for (let side = 0; side < 6; side++) for (let step = 0; step < ring; step++) {
       const a = vertices[side], b = vertices[(side + 1) % 6];
       positions.push([300 + a[0] + (b[0] - a[0]) * step / ring, 300 + a[1] + (b[1] - a[1]) * step / ring]);
@@ -20,7 +20,7 @@ export function createCaromWorld(): CaromWorld {
   return { discs: positions.map(([x, y], index) => {
     const white = index <= 6 ? index % 2 === 1 : [0, 3].includes((index - 7) % 4);
     const id = index === 0 ? 1 : white ? (whiteId += 2) - 2 : (blackId += 2) - 2;
-    return { id, x, y, vx: 0, vy: 0, r: 15, pocketed: false };
+    return { id, x, y, vx: 0, vy: 0, r: radius, pocketed: false };
   }), pocketed: [], impacts: 0, edges: 0, elapsed: 0, flashes: [] };
 }
 

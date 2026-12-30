@@ -1,5 +1,8 @@
+import ShotStep from "../components/ShotStep";
+import { useSession } from "../components/GameSession";
+import { useMute } from "../components/SoundToggle";
 import { useCallback, useContext, useEffect, useRef, useState, type PointerEvent } from "react";
-import { RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import GamePlayArea, { GameFullscreenContext } from "../components/GamePlayArea";
 import PlayerScoreboard from "../components/PlayerScoreboard";
@@ -22,7 +25,12 @@ export default function ArcadeTargetGame(props: Props) {
 function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete, individualAttempt, playerColours, carromChallenge, initialProgress }: Props) {
   useLanguage();
   const carom = kind === "carom";
-  const labels: [string, string] = playerNames ?? [t("Player 1"), t("Player 2")];
+  const session = useSession();
+  const [bigger, setBigger] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [seconds, setSeconds] = useState(600);
+  const [timeUp, setTimeUp] = useState(false);
+  const labels: [string, string] = playerNames ?? [t("Player 1"), t(session.mode === "solo" ? "Computer" : "Player 2")];
   const [scores, setScores] = useState<[number, number]>(initialProgress?.scores ?? [0, 0]);
   const [pocketedCoins, setPocketedCoins] = useState<[number, number]>([0, 0]);
   const [shot, setShot] = useState(initialProgress?.shot ?? 0);
@@ -33,7 +41,7 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
   const [moving, setMoving] = useState(false);
   const [message, setMessage] = useState(carom ? "Move the striker, then drag back to shoot." : "Drag the ball toward the cans and release.");
   const [messagePoints, setMessagePoints] = useState(0);
-  const [muted, setMuted] = useState(false);
+  const muted = useMute();
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
   const [strikerX, setStrikerX] = useState(300);
@@ -63,12 +71,27 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
   const casual = carom;
   const active = casual ? casualActive : individualAttempt ? 0 : (shot % 2) as 0 | 1;
   const baseline = strikerBaseline(active);
-  const finished = casual ? casualWinner !== null : shot >= (individualAttempt?.shots ?? 12);
-  const displayedScores = casual && !finished ? pocketedCoins : scores;
+  const computerTurn = session.mode === "solo" && active === 1;
+  const finished = timeUp || (casual ? casualWinner !== null : shot >= (individualAttempt?.shots ?? 12));
+  const displayedScores = casual && (!finished || timeUp) ? pocketedCoins : scores;
   const fullscreenState = useContext(GameFullscreenContext);
   const paused = fullscreenState?.paused ?? false;
   const pauseRef = useRef(paused); pauseRef.current = paused;
-  const canPlay = !paused && ready && !moving && !finished;
+  const canPlay = !paused && ready && !moving && !finished && !computerTurn && seconds > 0;
+  useEffect(() => {
+    if (!quick || paused || finished || (!ready && shot === 0)) return;
+    const clock = window.setInterval(() => {
+      if (!document.hidden) setSeconds(left => Math.max(0,left-1));
+    },1000);
+    return () => clearInterval(clock);
+  },[quick,paused,finished,ready,shot]);
+  useEffect(() => {
+    if (seconds || moving || finished) return;
+    setTimeUp(true);
+    setCasualWinner(pocketedCoins[0] === pocketedCoins[1] ? null : pocketedCoins[0] > pocketedCoins[1] ? 0 : 1);
+    setScores([...pocketedCoins]);
+    setMessage("Time is up. Most coins wins.");
+  },[seconds,moving,finished,pocketedCoins]);
 
   const render = useCallback((preview: Aim | null, showStriker = ready && !moving) => {
     const element = canvas.current, ctx = element?.getContext("2d");
@@ -101,11 +124,15 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
     previewFrame.current = requestAnimationFrame(() => { previewFrame.current = 0; if (!locked.current) renderRef.current(aimRef.current); });
   };
   useEffect(() => {
-    if (finished && onComplete && !reported.current) { reported.current = true; onComplete({ scores, ...(casual ? { winner: casualWinner } : {}) }); }
+    if (!finished || reported.current) return;
+    reported.current = true;
+    session.record(session.mode === "solo" ? scores[0] : Math.max(...scores), quick ? "short" : "board");
+    onComplete?.({ scores, ...(casual ? { winner: casualWinner } : {}) });
   }, [finished, onComplete, scores]);
 
   const finishShot = (scored: number, foul: boolean) => {
     locked.current = false;
+    if (session.mode === "practice") { session.endPractice(); return; }
     setMoving(false); setReady(Boolean(individualAttempt)); setAim(null); setShot(current => current + 1);
     if (casual) {
       const result = resolveCaromTurn(caromWorld.current, match.current);
@@ -163,13 +190,13 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
     raf.current = requestAnimationFrame(frame);
   };
 
-  const shoot = (preview?: Aim) => {
-    if (!canPlay || locked.current) return;
+  const shoot = (preview?: Aim, computerX?:number) => {
+    if ((!canPlay && computerX === undefined) || locked.current || finished || paused) return;
     if (preview && preview.power < .08) { setAim(null); return; }
     if (carom) {
       const radians = angle * Math.PI / 180;
       const direction = preview ?? { x: Math.cos(radians), y: Math.sin(radians), power: power / 100 };
-      if (!shootCarom(caromWorld.current, strikerX, direction.x * (150 + direction.power * 420), direction.y * (150 + direction.power * 420), active)) { setMessage("Move the striker to a clear place on the baseline."); return; }
+      if (!shootCarom(caromWorld.current, computerX ?? strikerX, direction.x * (150 + direction.power * 420), direction.y * (150 + direction.power * 420), active)) { setMessage("Move the striker to a clear place on the baseline."); return; }
       playArcadeSound("strike", !mutedRef.current); vibrateArcade(12);
     } else {
       const direction = preview ?? { x: targetX, y: targetY, power: power / 100 };
@@ -181,6 +208,21 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
     setAim(null); setMoving(true); setMessage("Wait for everything to settle…");
     animate();
   };
+
+  useEffect(() => {
+    if (!computerTurn || moving || finished || paused) return;
+    const delay = window.setTimeout(() => {
+      const board = caromWorld.current;
+      const coin = board.discs.find(d => d.id > 1 && !d.pocketed && coinColour(d.id) === "dark")
+        ?? board.discs.find(d => d.id > 0 && !d.pocketed);
+      if (!coin) return;
+      const x = legalStrikerX(board, Math.max(115,Math.min(485,coin.x+80)), active);
+      const angle = Math.atan2(coin.y-baseline,coin.x-x);
+      setStrikerX(x);
+      shoot({x:Math.cos(angle),y:Math.sin(angle),power:.82},x);
+    }, 1100);
+    return () => clearTimeout(delay);
+  },[computerTurn,moving,finished,paused,active,shot]);
 
   const coordinates = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -235,9 +277,21 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
     window.addEventListener("resize", cancel); document.addEventListener("visibilitychange", cancel);
     return () => { window.removeEventListener("resize", cancel); document.removeEventListener("visibilitychange", cancel); };
   }, []);
+  const stepStriker = (desired: number) => {
+    const direction = Math.sign(desired-strikerX);
+    if (!direction) return;
+    // A nearest-position snap can strand the stepper just before a blocking coin.
+    for (let x=desired;x>=115 && x<=485;x+=direction) {
+      if (legalStrikerX(caromWorld.current,x,active) === x) {
+        setStrikerX(x);
+        return;
+      }
+    }
+  };
   const restart = () => {
     cancelAnimationFrame(raf.current); cancelAnimationFrame(previewFrame.current); previewFrame.current = 0; locked.current = false; reported.current = false;
-    caromWorld.current = createCaromWorld(); canWorld.current = createCanWorld();
+    setSeconds(600); setTimeUp(false);
+    caromWorld.current = createCaromWorld(bigger ? 18 : 15); canWorld.current = createCanWorld();
     match.current = createCaromMatch(); setCasualActive(0); setCasualWinner(null); drag.current = null; aimRef.current = null;
     setScores([0, 0]); setPocketedCoins([0, 0]); setShot(0); setReady(false); setMoving(false); setAim(null); setStrikerX(300); setAngle(-90);
     setMessage(carom ? "Move the striker, then drag back to shoot." : "Drag the ball toward the cans and release.");
@@ -246,34 +300,43 @@ function ArcadeTarget2D({ kind, playerNames, competitionMode = false, onComplete
 
   useEffect(() => { if (paused) { drag.current=null; aimRef.current=null; setAim(null); renderRef.current(null); } }, [paused]);
   return <div className="arcade-layout">
-    <div className="arcade-intro"><p className="eyebrow">{t(carom ? "CAROM" : "TIN CAN KNOCKDOWN")}</p><h2>{t(carom ? "Pocket the coins" : "Topple the cans")}</h2><p>{t(carom ? "Move the striker on the baseline. Drag back and release to shoot." : "Drag the ball toward the cans. Aim higher or lower on the stack.")}</p></div>
     {carom && <details className="carrom-rules"><summary>{t("How to play Carrom")}</summary><ol>
       <li>{t("Single board: Player 1 breaks with white; Player 2 plays black from the opposite side.")}</li>
       <li>{t("Tap your highlighted baseline to place the striker. Pull back and release, or use Adjust shot and Shoot striker.")}</li>
       <li>{t("Pocket an own coin to play again. A miss passes the turn; opponent coins stay pocketed.")}</li>
-      <li>{t("Pocket an own coin before the queen. Cover the queen with an own coin in the same or next shot. Queen plus your first coin needs another cover shot.")}</li>
-      <li>{t("Striker alone: one own coin due and lose the turn. Striker plus own coins: return those coins plus one due and play again. Unpaid dues carry forward.")}</li>
-      <li>{t("Finish your nine coins after the queen is covered. Your last coin before the queen, or your opponent's last coin, can lose the board.")}</li>
-      <li>{t("Winner earns one point per opponent coin remaining, plus three for their covered queen. This is one board, without a tournament timer.")}</li>
+      <li>{t("Follow the dashed path. It stops at a coin or shows one cushion rebound.")}</li>
+      <li>{t("White coins have dots. Black coins have crosses. The queen has a Q.")}</li>
+      <li>{t("On a 10-minute board, finish the current shot when time expires. Most coins wins.")}</li>
     </ol></details>}
     <GamePlayArea className="arcade-play-area">
+      {!competitionMode && !ready && !moving && shot === 0 && <div className="board-options">
+        <label><input type="checkbox" checked={bigger} onChange={event=>{
+          setBigger(event.target.checked);
+          caromWorld.current = createCaromWorld(event.target.checked ? 18 : 15);
+          renderRef.current(null);
+        }}/>{t("Larger coins")}</label>
+        <label><input type="checkbox" checked={quick} onChange={event=>setQuick(event.target.checked)}/>{t("10-minute board")}</label>
+      </div>}
+      {quick && <strong>{t("Time left")} {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong>}
       <div className="carrom-scoreboard">
-      {carom && <p className="carrom-score-label">{t(finished ? "Board points" : "Coins pocketed")}</p>}
-      <PlayerScoreboard animateScores={!carom} scoreUnit={casual && !finished ? "coins" : "points"} secondary={carom ? ([0, 1] as const).map(side => t("{0}: {1} coins left; {2} due", t(side === 0 ? "White" : "Black"), caromWorld.current.discs.filter(d => !d.pocketed && d.id !== 0 && coinColour(d.id) === (side === 0 ? "light" : "dark")).length, match.current.dues[side])) as [string, string] : undefined} individual={Boolean(individualAttempt)} colours={playerColours} activePlayer={active} scores={displayedScores} labels={labels} gameOver={finished} />
+      {carom && <p className="carrom-score-label">{t(finished && !timeUp ? "Board points" : "Coins pocketed")}</p>}
+      <PlayerScoreboard animateScores={!carom} scoreUnit={casual && (!finished || timeUp) ? "coins" : "points"} secondary={carom ? ([0, 1] as const).map(side => t("{0}: {1} coins left; {2} due", t(side === 0 ? "White" : "Black"), caromWorld.current.discs.filter(d => !d.pocketed && d.id !== 0 && coinColour(d.id) === (side === 0 ? "light" : "dark")).length, match.current.dues[side])) as [string, string] : undefined} individual={Boolean(individualAttempt)} colours={playerColours} activePlayer={active} scores={displayedScores} labels={labels} gameOver={finished} />
       </div>
-      <div className="arcade-status" role="status" aria-live="polite"><strong>{finished ? winner : ready ? casual ? t("{0}: {1} coins", labels[active], t(active === 0 ? "White" : "Black")) : t("{0}'s shot {1} of {2}", labels[active], individualAttempt ? shot + 1 : Math.floor(shot / 2) + 1, individualAttempt?.shots ?? 6) : t("Pass the device to {0}", labels[active])}</strong><span>{finished ? casual ? `${t(message)} ${t("Board complete. Winner earns {0} board points.", scores[casualWinner ?? 0])}` : t(individualAttempt ? "Round complete." : "All twelve shots are complete.") : moving ? t("Wait for everything to settle…") : t(message, messagePoints)}</span><small className="fullscreen-score-summary">{labels[0]}: {displayedScores[0]} · {labels[1]}: {displayedScores[1]}</small></div>
-      <canvas ref={canvas} className={carom ? "carom-board" : "can-scene"} tabIndex={0} onKeyDown={event => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); if (!event.repeat) shoot(); } }} aria-label={t(carom ? "Carom board with coins and four corner pockets" : "Tin can stack and throwing ball")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag} />
-      {casual && <p className="arcade-rule-hint">{match.current.queenPending !== null ? t("Cover the queen with your own coin this shot.") : match.current.queenCovered !== null ? t("Queen covered by {0}.", labels[match.current.queenCovered]) : t("Queen available after your first own coin. Cover it before your last coin.")}</p>}
+      <div className="arcade-status" role="status" aria-live="polite"><strong>{finished ? winner : computerTurn ? t("Computer is aiming…") : ready ? casual ? t("{0}: {1} coins", labels[active], t(active === 0 ? "White" : "Black")) : t("{0}'s shot {1} of {2}", labels[active], individualAttempt ? shot + 1 : Math.floor(shot / 2) + 1, individualAttempt?.shots ?? 6) : t("Pass the device to {0}", labels[active])}</strong><span>{finished ? timeUp ? t(message) : casual ? `${t(message)} ${t("Board complete. Winner earns {0} board points.", scores[casualWinner ?? 0])}` : t(individualAttempt ? "Round complete." : "All twelve shots are complete.") : moving ? t("Wait for everything to settle…") : t(message, messagePoints)}</span><small className="fullscreen-score-summary">{labels[0]}: {displayedScores[0]} · {labels[1]}: {displayedScores[1]}</small></div>
+      <canvas ref={canvas} className={carom ? "carom-board" : "can-scene"} tabIndex={0} onKeyDown={event => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); if (!event.repeat) shoot(); } }} aria-label={t(carom ? "Carrom board with coins and four corner pockets" : "Tin can stack and throwing ball")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag} />
+      {casual && !finished && <p className="arcade-rule-hint">{match.current.dues[active] > 0
+        ? t("A striker foul costs one coin. Your next pocket pays any unpaid due.")
+        : match.current.queenPending !== null ? t("Cover the queen with your own coin this shot.") : match.current.queenCovered !== null ? t("Queen covered by {0}.", labels[match.current.queenCovered]) : t("Queen available after your first own coin. Cover it before your last coin.")}</p>}
       <div className="arcade-controls">
         <details className="shot-adjustments"><summary>{t("Adjust shot")}</summary><div className="shot-adjustment-fields">
-        <label>{t(carom ? "Striker position" : "Aim height")}<input disabled={!canPlay} type="range" min={carom ? 115 : 190} max={carom ? 485 : 385} value={carom ? strikerX : targetY} onChange={event => carom ? setStrikerX(legalStrikerX(caromWorld.current, Number(event.target.value), active)) : setTargetY(Number(event.target.value))} /></label>
-        {!carom && <label>{t("Aim left or right")}<input disabled={!canPlay} type="range" min="105" max="495" value={targetX} onChange={event => setTargetX(Number(event.target.value))} /></label>}
-        {carom && <label>{t("Direction")}<input disabled={!canPlay} type="range" min={active === 0 ? -160 : 20} max={active === 0 ? -20 : 160} value={angle} onChange={event => setAngle(Number(event.target.value))} /></label>}
-        <label>{t("Strength")}: {power}%<input disabled={!canPlay} type="range" min="10" max="100" value={Math.max(10, power)} onChange={event => setPower(Number(event.target.value))} /></label>
-        {!competitionMode && <button type="button" className="secondary-button" onClick={restart}><RotateCcw size={20} />{t("Start new match")}</button>}
+        <label>{t(carom ? "Striker position" : "Aim height")}<ShotStep label={t("Striker position")} disabled={!canPlay}  min={carom ? 115 : 190} max={carom ? 485 : 385} value={carom ? strikerX : targetY} step={5} onChange={next => carom ? stepStriker(next) : setTargetY(next)} /></label>
+        {!carom && <label>{t("Aim left or right")}<ShotStep label={t("Aim left or right")} disabled={!canPlay}  min={105} max={495} value={targetX} onChange={next => setTargetX(next)} /></label>}
+        {carom && <label>{t("Direction")}<ShotStep label={t("Direction")} disabled={!canPlay}  min={active === 0 ? -160 : 20} max={active === 0 ? -20 : 160} value={angle} onChange={next => setAngle(next)} /></label>}
+        <label>{t("Strength")} (%)<ShotStep label={t("Strength")} disabled={!canPlay}  min={10} max={100} value={Math.max(10, power)} step={5} onChange={next => setPower(next)} /></label>
+        {!competitionMode && !finished && <button type="button" className="secondary-button" onClick={restart}><RotateCcw size={20} />{t("Start new match")}</button>}
         </div></details>
-        <button type="button" className="primary-button arcade-shoot" disabled={moving || finished} onClick={() => ready ? shoot() : setReady(true)}>{!ready && !finished ? t("{0} is ready", labels[active]) : t(carom ? "Shoot striker" : "Throw ball")}</button>
-        <button type="button" className="arcade-mute" aria-label={t(muted ? "Sound off" : "Sound on")} aria-pressed={muted} onClick={() => setMuted(value => !value)}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}{t(muted ? "Sound off" : "Sound on")}</button>
+        {!competitionMode && finished && <button type="button" className="primary-button" onClick={restart}>{t("New match")}</button>}
+        {!finished && <button type="button" className="primary-button arcade-shoot" disabled={moving || finished || computerTurn} onClick={() => ready ? shoot() : setReady(true)}>{!ready && !finished ? t("{0} is ready", labels[active]) : t(carom ? "Shoot striker" : "Throw ball")}</button>}
       </div>
     </GamePlayArea>
   </div>;

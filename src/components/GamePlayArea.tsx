@@ -1,3 +1,4 @@
+import SoundToggle from "./SoundToggle";
 import { t, useLanguage } from "../i18n";
 import { Children, cloneElement, isValidElement, createContext, useCallback, useContext, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Minimize2 } from "lucide-react";
@@ -40,8 +41,21 @@ export default function GamePlayArea({ children, className = "", aspectRatio }: 
   }, [playAreaRef,setPlayAreaReady]);
 
   useEffect(() => {
-    if (challengeProgress && !active) localRef.current?.scrollIntoView({block:'start',behavior:'instant'});
-  }, [playAreaRef]);
+    if (active) return;
+    const root = localRef.current;
+    if (!root) return;
+    const shell = root.closest(".game-page");
+    const fit = () => {
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      const header = challengeProgress ? 0 : Math.min(150, top);
+      root.style.setProperty("--play-header", header + "px");
+    };
+    const observer = new ResizeObserver(fit);
+    if (shell) observer.observe(shell);
+    fit();
+    if (challengeProgress) root.scrollIntoView({block:"start", behavior:"instant"});
+    return () => observer.disconnect();
+  }, [playAreaRef, active]);
 
   useEffect(() => {
     if (!active) return;
@@ -110,12 +124,13 @@ export default function GamePlayArea({ children, className = "", aspectRatio }: 
     <div onClickCapture={event => {
       if (!active && event.target instanceof Element && event.target.closest('button,summary')) {
         const root=localRef.current, rect=root?.getBoundingClientRect();
-        if (rect && (rect.top>1 || rect.bottom>window.innerHeight)) root?.scrollIntoView({block:'start',behavior:'instant'});
+        if (rect && (rect.top<0 || rect.bottom>window.innerHeight+1)) root?.scrollIntoView({block:'start',behavior:'instant'});
       }
     }} ref={registerPlayArea} className={`play-column game-play-area measured-game-layout ${className}${active ? " is-fullscreen" : ""}${pseudo ? " is-pseudo-fullscreen" : ""}`.trim()}>
       {active && (
         <div className="game-fullscreen-toolbar">
           <LanguageSwitcher />
+          <SoundToggle />
           {challengeProgress}
           <button ref={exitRef} type="button" className="game-fullscreen-button" aria-label={t(pseudo ? "Exit immersive view" : "Exit fullscreen")} title={pseudo ? t("Immersive view uses the browser window.") : undefined} onClick={fullscreen?.toggleFullscreen}>
             <Minimize2 size={17} aria-hidden="true" /> <span className="fullscreen-exit-label">{t(pseudo ? "Exit immersive view" : "Exit fullscreen")}</span><span className="fullscreen-exit-short">{t("Exit")}</span></button>

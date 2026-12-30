@@ -1,5 +1,36 @@
+import { mosaicBorder } from "./heritageScenery";
 import type { CaromWorld } from "./caromPhysics";
 import { ballVelocity, type CanWorld } from "./canPhysics";
+
+// Follow the striker to the nearest cushion, coin or pocket, then one rebound.
+function paintGuide(ctx:CanvasRenderingContext2D, world:CaromWorld, x:number, y:number, dx:number, dy:number) {
+  ctx.save();
+  ctx.strokeStyle = "#165443";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([9,6]);
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  for (let bounce=0; bounce<2; bounce++) {
+    const wallX = dx ? ((dx > 0 ? 549 : 51)-x)/dx : Infinity;
+    const wallY = dy ? ((dy > 0 ? 549 : 51)-y)/dy : Infinity;
+    let distance = Math.min(wallX,wallY);
+    for (const coin of world.discs) {
+      if (!coin.id || coin.pocketed) continue;
+      const along = (coin.x-x)*dx+(coin.y-y)*dy;
+      const across = (coin.x-x)*dy-(coin.y-y)*dx;
+      const square = (coin.r+20)**2-across**2;
+      if (along > 0 && square >= 0) distance = Math.min(distance, Math.max(0,along-Math.sqrt(square)));
+    }
+    x += dx*distance;
+    y += dy*distance;
+    ctx.lineTo(x,y);
+    if (distance < Math.min(wallX,wallY) || Math.hypot(Math.min(x,600-x)-31,Math.min(y,600-y)-31)<32) break;
+    if (wallX <= wallY) dx = -dx;
+    if (wallY <= wallX) dy = -dy;
+  }
+  ctx.stroke();
+  ctx.restore();
+}
 
 export function drawCarom(ctx: CanvasRenderingContext2D, world: CaromWorld, strikerX: number, aim: { x: number; y: number; power: number } | null, ready: boolean, player: 0 | 1 = 0) {
   const baseline = player === 0 ? 480 : 120;
@@ -7,6 +38,7 @@ export function drawCarom(ctx: CanvasRenderingContext2D, world: CaromWorld, stri
   ctx.fillStyle = "#82512e"; ctx.fillRect(0, 0, 600, 600);
   ctx.fillStyle = "#c89457"; ctx.fillRect(12, 12, 576, 576);
   ctx.fillStyle = "#ecd3a1"; ctx.fillRect(31, 31, 538, 538);
+  mosaicBorder(ctx,600,600);
   ctx.strokeStyle = "#a76e3d"; ctx.lineWidth = 3;
   ctx.strokeRect(31, 31, 538, 538);
   ctx.beginPath(); ctx.arc(300, 300, 65, 0, Math.PI * 2); ctx.stroke();
@@ -29,9 +61,7 @@ export function drawCarom(ctx: CanvasRenderingContext2D, world: CaromWorld, stri
       ctx.beginPath(); ctx.arc(strikerX, baseline, 85, player === 0 ? 0 : Math.PI, player === 0 ? Math.PI : Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "#d8c49a"; ctx.fillRect(strikerX - 40, player === 0 ? 580 : 12, 80, 8);
       ctx.fillStyle = "#255a4a"; ctx.fillRect(strikerX - 40, player === 0 ? 580 : 12, 80 * aim.power, 8);
-      ctx.strokeStyle = "#255a4a"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
-      ctx.beginPath(); ctx.moveTo(strikerX, baseline); ctx.lineTo(strikerX + aim.x * (90 + aim.power * 170), baseline + aim.y * (90 + aim.power * 170)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#255a4a"; ctx.beginPath(); ctx.arc(strikerX + aim.x * 180, baseline + aim.y * 180, 6, 0, Math.PI * 2); ctx.fill();
+      paintGuide(ctx,world,strikerX,baseline,aim.x,aim.y);
     }
   }
   for (const disc of world.discs) {
@@ -48,6 +78,13 @@ export function drawCarom(ctx: CanvasRenderingContext2D, world: CaromWorld, stri
     ctx.beginPath(); ctx.arc(disc.x, disc.y, disc.r, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = striker ? "#a96c37" : "#794b35"; ctx.lineWidth = striker ? 5 : 2;
     ctx.beginPath(); ctx.arc(disc.x, disc.y, disc.r - 3, 0, Math.PI * 2); ctx.stroke();
+    if (!striker) {
+      ctx.fillStyle = disc.id % 2 ? "#fff6d8" : "#39291e";
+      ctx.font = "bold 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(disc.id === 1 ? "Q" : disc.id % 2 ? "×" : "•",disc.x,disc.y);
+    }
   }
   for (const flash of world.flashes) {
     ctx.strokeStyle = `rgba(255,255,230,${Math.min(.7, flash.life * 3)})`;

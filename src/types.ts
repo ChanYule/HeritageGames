@@ -20,6 +20,7 @@ export type GameResult = {
 export type CompetitionGameProps = {
   playerNames?: [string, string];
   competitionMode?: boolean;
+  challengeTimer?: boolean;
   individualAttempt?: { seed: number; shots: number };
   fixedDifficulty?: "easy" | "medium" | "difficult";
   playerColours?: [string, string];

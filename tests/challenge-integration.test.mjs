@@ -15,6 +15,30 @@ try {
   const { default: Marbles, createMarbles } = await server.ssrLoadModule(
     "/src/games/MarblesGame.tsx",
   );
+  const { predictMarbleContact, MARBLES_LAUNCH } = await server.ssrLoadModule("/src/games/marblesPhysics.ts");
+  test("Every opening level aims at an exposed red marble, including replay layouts", () => {
+    for (const level of ["easy", "medium", "difficult"]) {
+      for (let seed = 1; seed <= 48; seed++) {
+        const board = createMarbles(level, seed);
+        const target = board[0];
+        const radians = Math.round(Math.atan2(target.y-MARBLES_LAUNCH.y, target.x-MARBLES_LAUNCH.x)*180/Math.PI)*Math.PI/180;
+        const velocity = 16.2*.75;
+        const aim = predictMarbleContact(board, Math.cos(radians)*velocity, Math.sin(radians)*velocity);
+        assert.equal(aim.contact?.colour,"Red",level+" · "+seed);
+      }
+    }
+  });
+
+  const { periodKey } = await server.ssrLoadModule("/src/components/ChallengeBadges.tsx");
+  test("Daily and weekly layouts roll over at midnight Singapore time", () => {
+    const sunday = new Date("2026-12-27T15:59:59Z");
+    const monday = new Date("2026-12-27T16:00:00Z");
+    assert.equal(periodKey("day",sunday),"day-2026-12-27");
+    assert.equal(periodKey("week",sunday),"week-2026-12-21");
+    assert.equal(periodKey("day",monday),"day-2026-12-28");
+    assert.equal(periodKey("week",monday),"week-2026-12-28");
+  });
+
   const { default: Sticks } = await server.ssrLoadModule(
     "/src/games/PickUpSticksGame.tsx",
   );

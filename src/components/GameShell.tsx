@@ -1,3 +1,5 @@
+import { GuideButton } from "./GameSession";
+import SoundToggle from "./SoundToggle";
 import { t, useLanguage } from "../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameFullscreenContext } from "./GamePlayArea";
@@ -131,7 +133,9 @@ export default function GameShell({ title, subtitle, onBack, backLabel = t("All 
           <p className="game-subtitle">{t(subtitle)}</p>
         </div>
         <div className="game-header-actions">
+          <GuideButton />
           <LanguageSwitcher />
+          {!fullscreenActive && <SoundToggle />}
           <div className="game-header-meta" aria-label={t("Game availability")}>
             <span><MonitorSmartphone size={16} /> {t("Touch ready")}</span>
             <span><ShieldCheck size={16} /> {t("No sign-in")}</span>

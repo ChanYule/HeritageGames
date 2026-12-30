@@ -2,7 +2,7 @@
 .game-play-area.measured-game-layout {
   box-sizing:border-box; display:grid!important; grid-template-columns:minmax(0,1fr)!important;
   grid-template-rows:minmax(0,1fr) auto!important; gap:6px!important;
-  width:100%!important; max-width:1200px!important; height:calc(var(--viewport-height,100dvh) - 16px)!important;
+  width:100%!important; max-width:1200px!important; height:calc(var(--viewport-height,100dvh) - var(--play-header, 0px) - 8px)!important;
   min-height:0!important; padding:8px!important; overflow:hidden!important; position:relative;
   container-type:inline-size;
 }
@@ -124,3 +124,358 @@
 }
 .measured-game-layout .stick-pick-controls .stick-sound-button { flex:0 0 44px; display:grid; place-items:center; }
 .measured-game-layout .shot-adjustments { position:static!important; }
+
+/* Reserve the header before fitting the surface. Keep setup and guides after the turn. */
+#root .game-page { padding: 0 8px!important; width:100%!important; max-width:1440px; margin:auto; box-sizing:border-box; }
+#root .game-page :is(.game-layout,.arcade-layout) {
+  display:flex!important; flex-direction:column; gap:8px!important; padding:0!important;
+  align-items:stretch; width:100%; max-width:1200px; margin:auto;
+}
+#root .game-page .game-play-area { order:-1!important; margin:0 auto!important; }
+#root .game-page .game-content-enter { padding:0; margin:0; display:flex; flex-direction:column; gap:0; }
+#root .game-content-enter > :has(.game-play-area), #root .game-content-enter > .game-play-area { order:-1; }
+#root .game-page .game-header, #root .game-header .game-header-actions {
+  display:flex!important; align-items:center; justify-content:space-between; gap:6px!important;
+  flex-wrap:nowrap; min-height:0!important; margin:0 auto!important; padding:4px!important;
+}
+#root .game-header .game-header-actions { margin:0!important; }
+#root .game-header :is(.game-header-meta,.game-subtitle,.eyebrow,.fullscreen-tooltip),
+#root .game-page .fullscreen-mobile-hint, #root:has(.game-page) .display-settings > span { display:none!important; }
+#root .game-page .game-header h1 { font-size:1.25rem!important; margin:0; line-height:1.1; }
+#root .game-header :is(button,.language-switcher button), #root:has(.game-page) .display-settings button {
+  display:inline-flex!important; min-height:40px!important; min-width:40px!important; padding:4px 8px!important;
+  margin:0; font-size:.9rem!important; align-items:center; justify-content:center;
+}
+#root:has(.game-page) .display-settings { display:flex; justify-content:center; gap:6px; margin:0 auto!important; padding:2px!important; min-height:0; }
+#root .shared-sound { width:44px!important; flex:none; color:#19493e; background:#fff8e8; border:1px solid #8da798; border-radius:12px; }
+#root .shared-sound[aria-pressed=false] { background:#edd6bd; color:#713322; }
+#root .game-page .turn-handover { text-align:center; display:grid; gap:6px; }
+#root .game-page .turn-handover :is(p,span,strong) { margin:0; line-height:1.25; }
+#root .game-page .turn-handover .marble-ready-card { padding:10px; gap:6px; margin:auto; }
+#root .game-page .turn-handover .ready-level-picker { display:flex; justify-content:center; gap:5px; }
+#root .game-page .turn-handover .ready-level-picker button { flex:1; }
+#root .measured-game-layout [hidden] { display:none!important; }
+#root .instruction-collapse-hint { white-space:nowrap; flex:none; width:max-content; min-width:max-content; }
+#root .measured-game-layout .mobile-game-control { white-space:normal; overflow-wrap:normal; line-height:1.15; }
+#root .measured-game-layout .arcade-controls > * { flex:1 1 110px; }
+#root .measured-game-layout .arcade-controls summary { display:flex; align-items:center; justify-content:center; }
+#root .measured-game-layout .mobile-game-toolbar { display:flex!important; flex-wrap:wrap; gap:4px; }
+#root .measured-game-layout .mobile-game-toolbar[hidden] { display:none!important; }
+#root .measured-game-layout .mobile-game-toolbar > * { flex:1 1 85px; }
+#root .measured-game-layout .stick-pick-controls[hidden] { display:none!important; }
+@media(max-width:680px) {
+  #root .game-header :is(.back-button span,.game-fullscreen-button span) { display:none; }
+  #root .game-page .game-header h1 { font-size:1rem!important; }
+  #root .game-page .game-header-actions .language-switcher { display:flex!important; padding:0; gap:0; }
+  #root .game-page .game-header-actions .language-switcher button { font-size:.8rem!important; padding:3px!important; }
+  #root .game-page .game-header { gap:3px!important; }
+  #root .game-page .game-title-block { flex:1; min-width:0; }
+  #root .game-page .game-header-actions { flex:0 0 auto; width:auto; }
+  #root .game-page .game-header-actions .fullscreen-tooltip-wrap { width:auto; }
+  #root .game-page .marble-redesign .mobile-game-toolbar { display:grid!important; grid-template-columns:1fr 1fr 1fr; }
+  #root .game-page .marble-redesign .mobile-game-toolbar[hidden] { display:none!important; }
+  #root .game-page .marble-redesign .shot-adjustments { grid-column:auto; }
+  #root .game-page .marble-redesign .marble-hud { gap:3px; }
+  #root .game-page .marble-redesign .marble-target-card p { display:none; }
+  #root .game-page .marble-redesign .marble-info-row > strong { flex-basis:auto; }
+  #root .game-page .measured-game-layout .stick-pick-controls > button { flex:1 1 75px; }
+  #root .game-page .measured-game-layout .stick-pick-controls > label { flex-basis:auto; }
+}
+
+#root .game-page .instruction-heading-topline { flex-wrap:wrap; gap:6px; }
+#root .game-page .instruction-heading { min-width:0; }
+#root .measured-game-layout .shot-adjustment-fields { position:static!important; width:100%!important; max-height:none!important; overflow:visible; padding:4px; gap:4px; }
+#root .measured-game-layout .shot-adjustment-fields label { margin:0; gap:2px; font-size:.88rem; line-height:1.25; }
+#root .measured-game-layout .shot-adjustment-fields input { min-height:34px; margin:0; }
+#root .measured-game-layout .shot-adjustments[open] { flex-basis:100%; grid-column:1/-1; }
+#root .measured-game-layout .shot-adjustments[open] summary { min-height:40px!important; padding:3px!important; }
+#root .measured-game-layout .shot-adjustments[open] .shot-adjustment-fields { display:grid; grid-template-columns:1fr 1fr; }
+#root .measured-game-layout .shot-adjustments:not([open]) .shot-adjustment-fields { display:none; }
+#root .measured-game-layout .arcade-controls > * { min-width:0!important; white-space:normal; overflow-wrap:normal; }
+#root .measured-game-layout .arcade-controls > button { line-height:1.15; padding:5px!important; }
+#root .game-page .marble-redesign .marble-shot-controls { grid-template-columns:minmax(51px,auto) 1fr minmax(51px,auto) 1fr!important; gap:4px!important; }
+#root .game-page .marble-redesign[data-wide=true] .marble-shot-controls { grid-template-columns:minmax(52px,auto) 1fr minmax(52px,auto)!important; }
+#root .game-page .marble-redesign .marble-shot-controls button { white-space:normal!important; line-height:1.15; }
+#root .game-page .marble-redesign .marble-hud .player-score { padding:4px!important; gap:2px; }
+#root .game-page .marble-redesign .marble-target-card { padding:4px; }
+#root .measured-game-layout .mobile-game-toolbar button { gap:3px!important; }
+#root .game-page .marble-redesign .turn-handover { grid-column:1; grid-row:3/7; }
+#root .game-page .marble-redesign[data-wide=true] .turn-handover { grid-row:auto; }
+#root .game-page .marble-redesign.is-fullscreen:not([data-wide=true]) .turn-handover { grid-row:4/8; }
+#root .measured-game-layout .stick-pick-controls p { overflow-wrap:anywhere; }
+#root .game-page .measured-game-layout .stick-pick-controls > button { white-space:normal; }
+@media(max-width:680px) {
+  #root:has(.game-page) .display-settings button { line-height:1.1; white-space:nowrap; padding:3px!important; font-size:.82rem!important; }
+  #root .game-page .game-header h1 { white-space:normal; max-width:100%; overflow-wrap:normal; text-overflow:clip; overflow:visible; font-size:.9rem!important; }
+  #root .game-page .game-title-block { overflow:visible; min-width:0; }
+  #root .game-page .marble-redesign .marble-shot-controls button { font-size:.8rem!important; padding:3px!important; }
+  #root .game-page .measured-game-layout .mobile-game-control { padding:4px!important; }
+  #root .measured-game-layout .arcade-controls > * { flex:1 1 92px; }
+  #root .measured-game-layout .arcade-controls .shot-adjustments[open] { flex-basis:100%; }
+  #root .game-page .marble-redesign .marble-hud .player-score { flex-direction:row; align-items:center; flex-wrap:wrap; }
+  #root .game-page .marble-redesign .mobile-game-toolbar:has(details[open]) { grid-template-columns:1fr 1fr; }
+  #root .game-page .marble-redesign .mobile-game-toolbar details[open] { grid-column:1/-1; }
+}
+
+#root .measured-game-layout [hidden][class] { display:none!important; }
+#root .measured-game-layout .turn-handover button { white-space:normal; }
+#root .game-page .marble-redesign:not([data-wide=true]) .turn-handover { grid-row:3/6; grid-column:1; }
+#root .game-page .marble-redesign.is-fullscreen:not([data-wide=true]) .turn-handover { grid-row:4/7; }
+#root .game-page .marble-redesign[data-wide=true] .turn-handover { grid-column:auto; }
+#root .measured-game-layout .shot-adjustment-fields input[type=range] { height:34px!important; padding:0; }
+#root .game-page .marble-redesign .marble-target-card p { margin:2px; }
+#root .measured-game-layout .shot-adjustments summary { white-space:normal; min-width:0; box-sizing:border-box; }
+#root .instruction-collapse-hint { min-width:max-content; white-space:nowrap!important; word-break:keep-all; }
+
+#root .game-page .marble-redesign[data-wide=true] .game-essential-controls { align-self:center; gap:6px; padding:8px; }
+#root .game-page .marble-redesign[data-wide=true] .marble-hud { gap:6px; }
+#root .game-page .marble-redesign[data-wide=true] .marble-match-menu summary { padding:4px!important; min-height:36px!important; }
+#root .game-page .marble-redesign[data-wide=true] .mobile-game-toolbar { gap:4px!important; }
+#root .game-page .marble-redesign .marble-match-menu:not([open]) button { display:none!important; }
+#root .game-page .marble-redesign .marble-match-menu[open] button { width:100%; }
+#root .game-page .marble-redesign .turn-handover .marble-ready-card { min-height:0; }
+#root .game-page .marble-redesign .marble-ready-card strong { line-height:1.1; font-size:1.15rem; }
+#root .game-page .marble-redesign .marble-ready-card p { font-size:.88rem; margin:0; }
+#root .game-page .marble-redesign .marble-ready-card .primary-button { width:100%; }
+#root .instruction-heading-topline .instruction-collapse-hint { flex:0 0 auto; width:auto; }
+#root .measured-game-layout .player-score-name { min-width:0; }
+
+#root .game-page .marble-redesign[data-wide=true] .game-essential-controls { gap:4px!important; }
+#root .game-page .marble-redesign[data-wide=true] .marble-result { margin:0; font-size:.8rem; padding:3px; }
+#root .game-page .marble-redesign[data-wide=true] .marble-ready-card { gap:8px; }
+#root .game-page .marble-redesign[data-wide=true] .marble-hud .player-score { flex-direction:row; flex-wrap:wrap; align-items:center; }
+#root .measured-game-layout .turn-handover .ready-level-picker { min-width:0; }
+#root .game-page .marble-redesign .marble-shot-controls button { min-width:0!important; }
+#root .game-page .marble-redesign .marble-launch-actions button { overflow-wrap:normal; }
+
+.play-guide { width:min(90vw,480px); border-radius:20px; background:#fff8e6; color:#203f36; padding:18px; border:2px solid #497966; max-height:90dvh; }
+.play-guide::backdrop { background:#142c28aa; }
+.play-guide li { display:flex; align-items:center; gap:18px; padding:10px; font-weight:700; }
+.play-guide ol { padding:0; margin:8px 0; }
+.play-guide li svg { color:#965128; flex:none; }
+.play-guide button { padding:10px; border-radius:10px; min-height:46px; margin:4px; }
+.play-guide button[aria-pressed=true] { background:#285e50; color:white; }
+#root .game-header-actions .guide-button { border:1px solid #809781; border-radius:10px; background:#fff8e5; color:#15483c; flex-direction:column; }
+#root .measured-game-layout .shot-step { display:grid; align-items:center; text-align:center; grid-template-columns:44px 1fr 44px; gap:2px; }
+#root .measured-game-layout .shot-step button { min-width:44px; padding:2px!important; font-size:1.35rem!important; border-radius:9px; border:1px solid #567267; background:#fff9eb; color:#173d31; }
+#root .measured-game-layout .shot-step button:disabled { opacity:.45; }
+#root .measured-game-layout .shot-step output { font-size:.9rem; font-weight:800; min-width:0; }
+#root .measured-game-layout .shot-adjustment-fields label { display:block; min-width:0; }
+#root .measured-game-layout .shot-adjustment-fields label > span { display:block; }
+#root .measured-game-layout .shot-adjustment-fields label strong { display:none; }
+#root .game-header-actions .guide-button small { line-height:1; font-size:.65rem; }
+#root .game-page .game-header-actions { gap:4px!important; }
+#root .game-page :focus-visible { outline:3px solid #156ca1; outline-offset:2px; }
+#root[data-high-contrast=true],html[data-high-contrast=true] #root .game-page { background:#f8efd9!important; color:#17372c!important; }
+html[data-high-contrast=true] #root .game-page :is(.game-panel,.player-score,.arcade-controls,.play-status-bar,.turn-handover,.marble-target-card) { background:#fffae9!important; color:#122e23!important; border-color:#254936!important; }
+@media(max-width:540px){
+  #root .game-header .game-header-actions button:not(.language-switcher button) { padding:3px!important; min-width:36px!important; }
+  #root .game-header .game-header-actions { gap:3px!important; }
+  #root .game-header .game-title-block h1 { white-space:normal!important; overflow:visible!important; text-overflow:clip!important; }
+}
+
+#root .measured-game-layout .board-options { display:flex; flex-wrap:wrap; gap:8px; }
+#root .board-options label { display:flex; align-items:center; min-height:44px; gap:5px; }
+#root .board-options input { width:24px; height:24px; }
+#root .sticks-board .stick[data-warning=true] { outline:4px dashed #993828!important; filter:drop-shadow(2px 2px 3px #ad3723); }
+#root .sticks-board .stick[data-warning=true]::after { content:"!"; position:absolute; background:#fff8dd; color:#912c18; font-weight:900; font-size:1.2rem; }
+#root .stick-pick-controls :is(button,label) { min-width:0; }
+#root .measured-game-layout .turn-handover { color:#17382f; }
+
+#root .measured-game-layout .stick-pick-controls > button { flex:1 1 72px; padding:4px; }
+#root .measured-game-layout .stick-pick-controls [data-warning=true] { outline:3px dashed #8e331f; }
+#root .measured-game-layout .shot-adjustment-fields { box-shadow:none; }
+#root .measured-game-layout .shot-adjustment-fields > label { width:auto!important; }
+#root .measured-game-layout .shot-adjustment-fields .shot-step output { display:block!important; }
+#root .measured-game-layout .shot-step > button { min-height:44px!important; }
+#root .measured-game-layout .arcade-controls .shot-adjustment-fields > .secondary-button { grid-column:auto; }
+#root .measured-game-layout .shot-adjustments:not([open]) { max-width:100%; }
+
+.card-progress { display:grid; gap:4px; margin:6px 0; font-size:.94rem; line-height:1.4; color:#2c5647; }
+.card-progress strong { color:#774221; }
+#root .game-page .marble-redesign .shot-step button { font-size:1.2rem!important; }
+#root .measured-game-layout .shot-step output { min-width:32px; }
+#root .measured-game-layout .shot-adjustment-fields { gap:6px; }
+
+#root .game-play-area .shot-step { position:relative; }
+#root .game-play-area .shot-step > button { line-height:1.1; height:44px!important; min-height:44px!important; padding:0!important; }
+#root .game-play-area .shot-step > output { min-width:0; }
+#root .game-page .game-header-actions .guide-button svg { flex:none; }
+#root .sticks-play-area .stick[data-warning=true] { outline:4px dashed #9f3518!important; }
+#root .game-page .game-header .game-title-block h1 { display:block!important; height:auto; max-height:none; white-space:normal!important; line-clamp:unset; }
+
+@media (max-width:560px) {
+  #root .game-header .game-title-block h1 { overflow-wrap:anywhere!important; font-size:.82rem!important; text-align:left; }
+  #root .game-header .game-title-block { flex:1 1 100%!important; max-width:none!important; }
+  #root .game-header .game-header-actions .language-switcher button { min-width:34px!important; font-size:.73rem!important; }
+  #root .game-header .game-header-actions .guide-button { width:36px; }
+}
+#root .stick-pick-controls button:focus-visible, #root .game-page button:focus-visible { outline-offset:-3px; }
+#root :is(.game-page,.heritage-home) button:focus-visible { outline:3px solid #116c72; }
+#root .game-page .mobile-game-toolbar[hidden] { display:none!important; }
+
+#root .measured-game-layout .shot-step > button:focus-visible { outline:3px solid #104c56; }
+#root .measured-game-layout .shot-step > button { touch-action:manipulation; }
+#root .measured-game-layout .turn-handover .ready-level-picker button { min-height:44px!important; }
+#root .measured-game-layout .game-essential-controls .stick-pick-controls .stick-directions button { min-width:0; }
+@media(max-width:540px) {
+  #root .game-page .game-header .game-title-block { width:auto!important; max-width:100%; }
+  #root .game-page .game-header .game-title-block h1 { font-size:.8rem!important; line-height:1.1; overflow-wrap:anywhere; }
+}
+
+#root .board-options input { flex:0 0 26px; }
+#root .game-page .measured-game-layout .turn-handover .ready-level-picker button { min-height:44px!important; }
+#root .game-page .measured-game-layout .shot-step > button { min-width:44px!important; }
+#root .game-page .arcade-shoot:disabled { cursor:default; }
+
+/* Paper, timber, jade and terracotta are shared by the six cabinets. */
+:root { --deck-ink:#184338; --deck-cream:#fff8e7; --deck-brick:#93482e; }
+#root .session-root .game-page { background:#f3ead7; }
+#root .session-root .game-header { background:#fff9ec; border:1px solid #8da192; border-radius:14px; }
+#root .session-root .game-board-slot { isolation:isolate; border-radius:13px; }
+#root .session-root .game-play-area {
+  border:2px solid #366356!important; border-radius:16px; background-color:#f5eddb;
+  background-image:linear-gradient(90deg,#e5ceab25,#faf3e590);
+}
+#root .session-root .game-play-area :is(.primary-button,.arcade-shoot) { background:#1f5b4a!important; color:#fffbef!important; border:2px solid #103b30!important; border-radius:12px; }
+#root .session-root .game-play-area :is(.secondary-button,.mobile-game-control.secondary) { color:#244b40; border-color:#5b7a6a; background:#fffbef; }
+#root .session-root .sticks-board {
+  background-color:#f3dbb2!important;
+  background-image:repeating-linear-gradient(0deg,#5c38240a 0 1px,transparent 1px 8px),linear-gradient(90deg,#a26a4230 1px,transparent 1px),linear-gradient(#a26a4230 1px,transparent 1px)!important;
+  background-size:100% 100%,60px 60px,60px 60px!important;
+}
+#root .session-root .sticks-board::before { content:""; position:absolute; inset:0; border:5px solid #447568; border-block-color:#aa5738; pointer-events:none; }
+#root .session-root :is(.sky-play-area,.galaxy-play-area) .game-board-slot { background:#1c3633; }
+#root .game-page .game-header-actions button { touch-action:manipulation; }
+#root .game-page .game-essential-controls :is(.arcade-status,.play-status-bar,.marble-info-row) { color:#184138; }
+#root .game-page .game-board-slot { box-shadow:none; }
+
+
+#root .heritage-home .story-panel { padding:0 22px 22px; max-width:min(92%,560px); }
+#root .heritage-home .story-panel figure { margin:0 -22px 15px; padding:0; height:190px; }
+#root .heritage-home .story-panel img { width:100%; height:100%; object-fit:cover; filter:sepia(.6); }
+#root .heritage-home .memory-link { text-align:left; padding:4px 0; display:block; font-size:.95rem; background:transparent; text-decoration:underline; color:#705236; font-weight:700; min-height:44px; border:none; }
+#root .game-stamps,.period-choices,.stamp-award { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+#root .period-choices { margin:12px 0; }
+#root .period-choices button { flex:1 1 115px; min-height:48px; font-weight:700; border-radius:12px; padding:8px; border:2px solid #526f62; }
+#root .period-choices button[aria-pressed=true] { background:#2d5a48; color:#fff8df; }
+#root .game-stamps span,.stamp-award { display:inline-flex; gap:6px; padding:8px 12px; color:#763c20; border:2px dashed #9f5535; border-radius:12px; background:#fff2d6; align-items:center; }
+#root .match-again { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:120; padding:12px; display:flex; align-items:center; gap:12px; background:var(--deck-cream); border:2px solid #245342; border-radius:12px; color:#153e31; box-shadow:0 6px 22px #203f3633; max-width:94vw; }
+#root .match-again button { min-width:max-content; }
+#root .session-root .measured-game-layout .game-board-slot { background-color:#f6edde; background-image:linear-gradient(45deg,#295e5012 25%,transparent 25%,transparent 75%,#295e5012 75%),linear-gradient(45deg,#295e5012 25%,transparent 25%,transparent 75%,#295e5012 75%); background-position:0 0,12px 12px; background-size:24px 24px; }
+#root .tin-level-selector { display:flex; gap:5px; justify-content:center; }
+#root .tin-level-selector button { border:1px solid #336b58; border-radius:10px; color:#254e43; background:#faf6e6; flex:1; min-height:44px; font-weight:800; }
+#root .tin-level-selector button[aria-pressed=true] { background:#1f574a; color:#fffbee; }
+#root .heritage-home .card-progress { font-size:.98rem; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+#root .heritage-home .card-progress > :first-child,#root .heritage-home .card-progress strong { grid-column:1/-1; }
+#root .play-guide.story-panel { padding:12px; }
+#root .play-guide.story-panel figure { margin:0; }
+#root .play-guide.story-panel img { display:block; width:100%; height:170px; object-fit:cover; border-radius:12px; filter:sepia(.55); }
+#root .turn-handover button { touch-action:manipulation; }
+#root .game-page .game-play-area .game-board-slot { box-shadow:inset 0 0 0 1px #32615035; }
+
+#root .heritage-home .together-art img.void-deck-print { display:block; position:absolute; inset:0; height:100%; width:100%; object-fit:cover; object-position:49% 70%; }
+#root .heritage-home .together-art:has(.void-deck-print) { position:relative; overflow:hidden; min-height:clamp(175px,18vw,300px); padding:0; background:#d4d9ba; }
+#root .heritage-home .together-card { transform:none; border:2px solid #3a6758; box-shadow:0 4px 0 #274b3920; }
+#root .heritage-home .together-seal { position:absolute; top:10px; right:10px; background:#fff8e6; color:#183c30; }
+#root .heritage-home .welcome-hero { padding-top:24px; }
+#root .heritage-home .heritage-card-content .memory-link { font-weight:650; min-height:44px; }
+#root .game-stamps { width:min(1216px,96vw); margin:8px auto; }
+#root .game-stamps:empty { display:none; }
+#root .game-page .game-header .game-title-block { overflow-wrap:anywhere; }
+#root .measured-game-layout .tin-level-selector { flex-wrap:nowrap; }
+#root .measured-game-layout .tin-level-selector button { padding:2px; min-width:38px; }
+#root .session-root .measured-game-layout .game-board-slot { border:1px solid #2858455e; box-sizing:border-box; }
+#root .session-root .sticks-board { overflow:hidden; }
+#root .session-root .measured-game-layout .game-board-slot .sky-screen,
+#root .session-root .measured-game-layout .game-board-slot .galaxy-screen { border:3px solid #396657; border-radius:10px; }
+
+#root .heritage-home .together-art > img.void-deck-print { position:absolute!important; inset:0; width:100%!important; height:100%!important; max-height:100%; object-fit:cover; }
+#root .heritage-home .together-card .together-art:has(.void-deck-print) { height:clamp(180px,19vw,284px)!important; aspect-ratio:auto; }
+#root .heritage-home .welcome-hero { padding-block:26px!important; }
+#root .heritage-home .play-guide.story-panel img { max-width:100%; }
+#root .heritage-home .play-guide.story-panel figure { overflow:hidden; }
+#root .heritage-home .story-panel h2 { margin-top:8px; }
+#root .game-page :is(.is-fullscreen,.measured-game-layout) .arcade-controls button { text-transform:none; }
+#root .game-page .guide-button { min-height:44px!important; }
+
+/* Layer the HUD on a dark strip so the heritage paper never shows through white numbers. */
+#root .session-root :is(.sky-play-area,.galaxy-play-area) .game-essential-controls {
+  background:#13343c!important; color:#fff6da; padding:6px; border-radius:12px;
+}
+#root .session-root :is(.sky-hud,.galaxy-hud,.sky-toolbar,.galaxy-toolbar) { color:#fff6da; }
+#root .session-root :is(.sky-hud,.galaxy-hud) span { color:#e8f4eb!important; }
+#root .session-root :is(.sky-hud,.galaxy-hud) strong { color:#ffe095!important; }
+#root .session-root .game-page :is(.sky-toolbar,.galaxy-toolbar) button { color:#fff8da!important; border:1px solid #c1cec0!important; background:#194940!important; border-radius:10px; }
+#root .game-page .game-header-actions .guide-button:has(small) { min-width:44px!important; position:relative; }
+#root .game-page .game-header-actions .guide-button small { font-size:.68rem!important; }
+#root .game-page .game-header-actions button.shared-sound { min-width:44px!important; width:44px!important; min-height:44px!important; padding:4px!important; }
+#root .game-header .game-header-actions button.shared-sound svg { display:block!important; width:22px!important; height:22px!important; opacity:1!important; }
+#root .game-page .game-header .game-title-block h1 { text-wrap:balance; }
+@media (max-width:540px) {
+  #root .game-page .game-header { gap:4px!important; padding:3px!important; }
+  #root .game-page .game-header .game-title-block { flex:1 1 0!important; width:auto!important; min-width:0; }
+  #root .game-page .game-header .game-title-block h1 { font-size:.85rem!important; line-height:1.14; }
+  #root .game-page .game-header .game-header-actions { gap:3px!important; padding:0!important; flex:0 0 auto!important; }
+  #root .game-page .game-header .game-header-actions .language-switcher { gap:0!important; padding:2px; }
+  #root .game-page .game-header .game-header-actions .language-switcher button { padding:2px!important; min-width:34px!important; font-size:.7rem!important; }
+  #root .game-page .game-header .game-header-actions .guide-button { font-size:.75rem!important; }
+  #root .game-page .sky-overlay .sky-menu:has(.sky-brand) { padding:8px!important; gap:5px!important; }
+  #root .game-page .sky-overlay .sky-brand svg { max-height:47px; }
+  #root .game-page .sky-overlay .sky-brand h2 { margin:2px 0!important; }
+  #root .game-page .sky-overlay .sky-brand span { font-size:.87rem!important; letter-spacing:.03em; }
+  #root .game-page .sky-overlay .sky-brand + p { margin:3px; line-height:1.25; }
+  #root .game-page .sky-overlay .sky-menu-links button { min-height:44px!important; }
+  #root .game-page .measured-game-layout :is(.sky-hud,.galaxy-hud) { gap:4px; }
+}
+
+/* The pointer mapping reads the transformed rectangle at the start of each lift. */
+#root .game-page .game-play-area .game-board-slot > .sticks-board[data-zoomed=true] {
+  transform:scale(1.35)!important; transform-origin:center; flex:none;
+}
+#root .game-page .sticks-play-area .stick-zoom[aria-pressed=true] { background:#285849!important; color:#fff9e6!important; }
+#root .game-page .sticks-play-area .stick-pick-controls button { flex:1 1 76px; }
+#root .game-page .sticks-play-area .stick-directions button { flex:1; }
+#root .game-page .game-play-area .sticks-board[data-zoomed=true] .stick-selection-prompt { font-size:.8rem; left:15%; }
+#root .game-page .game-header .game-header-actions .guide-button small { display:none; }
+#root .game-page .game-header .game-header-actions .guide-button[title] { width:44px; }
+#root .play-guide ol li { font-size:1.05rem; }
+#root .session-root .sticks-board .stick.is-disturbed { outline-offset:5px; outline:3px dashed #9e3320!important; }
+#root .game-page .game-header .game-title-block { overflow:visible; }
+#root .measured-game-layout .board-options input { accent-color:#205344; }
+#root .game-page .game-header .game-header-actions .guide-button[aria-pressed=true] { color:#fff; background:#174b3b; }
+#root .game-page .arcade-controls .arcade-shoot { height:auto; min-height:52px!important; }
+#root .measured-game-layout .arcade-rule-hint { line-height:1.25; margin:0; }
+
+#root .session-root .game-header .guide-button { width:auto!important; flex-direction:row; gap:5px; color:#153d30; }
+#root .session-root .game-header .guide-button .guide-caption { font-size:.88rem; }
+#root .session-root .game-header .guide-button small { display:none; }
+#root .session-root .game-header .guide-button[aria-pressed=true] small { display:inline; }
+#root .game-page .game-header .game-header-actions .guide-button[aria-pressed=true] { background:#245042; color:#fff9e8; }
+#root .play-guide { width:min(92vw,540px); padding:18px; }
+#root .play-guide > h2 { font-size:1.36rem; margin:2px 0 14px; }
+#root .play-guide > ol { margin:8px 0; }
+#root .play-guide > ol li { padding:5px 4px; gap:12px; min-height:44px; font-size:1rem; line-height:1.25; }
+#root .play-guide > p { margin:12px 0; line-height:1.34; }
+#root .play-guide .guide-access { font-size:.88rem; }
+#root .play-guide .guide-modes { display:flex; flex-wrap:wrap; gap:6px; }
+#root .play-guide .guide-modes button { flex:1 1 128px; padding:7px; min-height:48px; margin:0; border:1px solid #49705f; }
+#root .play-guide .guide-modes button:last-child { background:#f1dca3; color:#3b3324; }
+#root .play-guide .guide-modes button[aria-pressed=true] { background:#255848; color:#fff; }
+#root .play-guide .memory-link { touch-action:manipulation; }
+#root .play-guide .guide-modes button:focus-visible { outline:3px solid #1c6252; }
+#root .game-page .sticks-board[data-zoomed=true] .floor-title { display:none!important; }
+@media(max-width:850px) {
+  #root .session-root .game-header .guide-button .guide-caption { display:none; }
+  #root .session-root .game-header .guide-button { min-width:42px; flex-direction:column; gap:1px!important; }
+  #root .play-guide { padding:14px; max-height:90dvh; }
+  #root .play-guide .guide-modes button:last-child { flex-basis:100%; }
+}
+@media(max-height:720px) {
+  #root .play-guide .guide-modes button { flex: 1 1 92px; }
+  #root .play-guide ol li { min-height:37px; }
+}
+
+#root .session-root .game-page .guide-button:focus-visible { outline:3px solid #1d685d; }
+#root .session-root .game-page .game-header .game-header-actions .shared-sound[aria-pressed=false] { border:2px solid #974227; }
+#root .heritage-home .story-panel img { object-position:50% 65%; min-height:178px; }

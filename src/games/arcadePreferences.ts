@@ -7,4 +7,15 @@ export function readArcadeMute() {
     return JSON.parse(localStorage.getItem("sky1942_settings_v1") ?? "null")?.muted === true;
   } catch { return false; }
 }
-export function writeArcadeMute(muted: boolean) { try { localStorage.setItem(arcadeMuteKey, String(muted)); } catch { /* Session-only audio remains usable. */ } }
+let sessionMute: boolean | undefined;
+const listeners = new Set<() => void>();
+export const currentMute = () => sessionMute ?? readArcadeMute();
+export function subscribeMute(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+export function writeArcadeMute(muted: boolean) {
+  sessionMute = muted;
+  listeners.forEach(listener => listener());
+  try { localStorage.setItem(arcadeMuteKey, String(muted)); } catch { /* Session-only audio remains usable. */ }
+}

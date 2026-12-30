@@ -1,3 +1,5 @@
+import ShotStep from "../components/ShotStep";
+import { useSession } from "../components/GameSession";
 import { t, useLanguage } from "../i18n";
 import GamePlayArea from "../components/GamePlayArea";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +9,8 @@ import DifficultyPicker from "../components/DifficultyPicker";
 import InstructionSteps from "../components/InstructionSteps";
 import PlayerScoreboard from "../components/PlayerScoreboard";
 import { difficultySettings, type Difficulty, randomMarblePositions, seededRandom } from "./mechanics";
+import { playArcadeSound } from "./arcadeSound";
+import { currentMute } from "./arcadePreferences";
 import {drawMarblesBoard} from "./marblesRendering";
 import "./marbles.css";
 import type { CompetitionGameProps } from "../types";
@@ -21,7 +25,17 @@ const COMPETITION_TURN_SECONDS = 45;
 export function createMarbles(difficulty: Difficulty, seed?: number, colour?: string): Marble[] {
   const targets: Marble[] = [];
 
-  const positions = randomMarblePositions(seed === undefined ? Math.random : seededRandom(seed), difficulty);
+  const random = seed === undefined ? Math.random : seededRandom(seed);
+  const positions = randomMarblePositions(random, difficulty);
+  // Occasionally open on a spaced circle. Each player in a Challenge uses the same seed.
+  if (random() < .25) {
+    const rotation = random() * Math.PI * 2;
+    positions.forEach((point,index) => {
+      const radians = rotation+2*Math.PI*index/positions.length;
+      point.x = Math.cos(radians)*180;
+      point.y = Math.sin(radians)*180;
+    });
+  }
 
   for (let i = 0; i < positions.length; i++) {
     targets.push({
@@ -38,6 +52,13 @@ export function createMarbles(difficulty: Difficulty, seed?: number, colour?: st
     });
   }
 
+  // Aim at the closest exposed marble. Swap positions to keep the colour counts intact.
+  const front = targets.reduce((best, ball) => {
+    const distance = (m: Marble) => Math.hypot(m.x - RING.x, m.y - MARBLES_LAUNCH.y);
+    return distance(ball) < distance(best) ? ball : best;
+  });
+  [targets[0].x, front.x] = [front.x, targets[0].x];
+  [targets[0].y, front.y] = [front.y, targets[0].y];
   return [
     ...targets,
     {
@@ -54,7 +75,11 @@ export function createMarbles(difficulty: Difficulty, seed?: number, colour?: st
   ];
 }
 
-export default function MarblesGame({ playerNames, competitionMode = false, onComplete, individualAttempt, fixedDifficulty, playerColours }: CompetitionGameProps = {}) {
+function openingAim(board: Marble[]) {
+  return Math.round(Math.atan2(board[0].y - MARBLES_LAUNCH.y, board[0].x - RING.x) * 180 / Math.PI);
+}
+
+export default function MarblesGame({ playerNames, competitionMode = false, challengeTimer = false, onComplete, individualAttempt, fixedDifficulty, playerColours }: CompetitionGameProps = {}) {
   useLanguage();
   const [difficulty, setDifficulty] = useState<Difficulty>(fixedDifficulty ?? "easy");
   const [difficultyLocked, setDifficultyLocked] = useState(false);
@@ -62,23 +87,25 @@ export default function MarblesGame({ playerNames, competitionMode = false, onCo
 
   return (
     <>
-      <DifficultyPicker
+      {individualAttempt && <DifficultyPicker
         value={difficulty}
         onChange={setDifficulty}
         disabled={Boolean(fixedDifficulty) || difficultyLocked}
         description={individualAttempt ? t("{0} shots. Knock marbles out of the ring.", individualAttempt.shots) : t("{0} targets. {1} and {2} alternate after every shot. Highest score wins when the ring is empty.", settings.marbles, playerNames?.[0] ?? t("Player 1"), playerNames?.[1] ?? t("Player 2"))}
-      />
-      <MarblesRound individualAttempt={individualAttempt} playerColours={playerColours} difficulty={difficulty} playerNames={playerNames} competitionMode={competitionMode} onComplete={onComplete} onRoundStart={() => setDifficultyLocked(true)} onNewMatch={() => setDifficultyLocked(false)} onDifficultyChange={setDifficulty} canChangeDifficulty={!fixedDifficulty && !difficultyLocked} />
+      />}
+      <MarblesRound challengeTimer={challengeTimer} individualAttempt={individualAttempt} playerColours={playerColours} difficulty={difficulty} playerNames={playerNames} competitionMode={competitionMode} onComplete={onComplete} onRoundStart={() => setDifficultyLocked(true)} onNewMatch={() => setDifficultyLocked(false)} onDifficultyChange={setDifficulty} canChangeDifficulty={!fixedDifficulty && !difficultyLocked} />
     </>
   );
 }
 
-function MarblesRound({ difficulty, playerNames, competitionMode = false, onComplete, individualAttempt, playerColours, onRoundStart, onNewMatch, onDifficultyChange, canChangeDifficulty }: { difficulty: Difficulty; onNewMatch: () => void; onRoundStart: () => void; onDifficultyChange: (difficulty: Difficulty) => void; canChangeDifficulty: boolean } & CompetitionGameProps) {
+function MarblesRound({ difficulty, playerNames, competitionMode = false, challengeTimer = false, onComplete, individualAttempt, playerColours, onRoundStart, onNewMatch, onDifficultyChange, canChangeDifficulty }: { difficulty: Difficulty; onNewMatch: () => void; onRoundStart: () => void; onDifficultyChange: (difficulty: Difficulty) => void; canChangeDifficulty: boolean } & CompetitionGameProps) {
   useLanguage();
   const PLAYER_COLORS = playerColours ?? ["#2d6d79", "#a84f3e"];
+  const session = useSession();
   const targetCount = difficultySettings[difficulty].marbles;
   const turnSeconds = competitionMode ? COMPETITION_TURN_SECONDS : TURN_SECONDS;
-  const playerLabel = (player: Player) => playerNames?.[player] ?? t("Player {0}", player + 1);
+  const playerLabel = (player: Player) => session.mode === "solo" && player === 1
+    ? t("Computer") : playerNames?.[player] ?? t("Player {0}", player + 1);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [initialMarbles] = useState(()=>createMarbles(difficulty, individualAttempt?.seed, playerColours?.[0]));
   const marblesRef = useRef<Marble[]>(initialMarbles);
@@ -111,20 +138,23 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
   const [message, setMessage] = useState(() => () => t("{0} starts. Drag the shooter backwards and release.", playerLabel(0)));
   const [moving, setMoving] = useState(false);
   const [gameOver, setGameOver] = useState(false);
-  const [timerEnabled, setTimerEnabled] = useState(true);
+  const [timerEnabled, setTimerEnabled] = useState(challengeTimer);
   const [timeLeft, setTimeLeft] = useState(turnSeconds);
   const [paused, setPaused] = useState(false);
   const [awaitingReady, setAwaitingReady] = useState(!individualAttempt);
   const [captureFeedback, setCaptureFeedback] = useState<{ id: number; text: () => string; player: Player } | null>(null);
   const [positioning, setPositioning] = useState(false);
   const positioningRef = useRef(false);
-  const [keyboardAim, setKeyboardAim] = useState(-90);
+  const [keyboardAim, setKeyboardAim] = useState(() => openingAim(initialMarbles));
   const [keyboardPower, setKeyboardPower] = useState(75);
   const powerRef = useRef(keyboardPower); powerRef.current = keyboardPower;
   const guideCache = useRef({ key:'', value:predictMarbleContact([],0,0) });
   const [aimFeedback,setAimFeedback]=useState({id:-1,colour:'',power:75});
   const gestureRef=useRef<{mode:'aim'|'position';clientX:number;clientY:number;dx:number;dy:number}|null>(null);
-  const [showIntro,setShowIntro]=useState(()=>{try{return localStorage.getItem('heritage-marbles-guide-seen')!=='true';}catch{return true;}});
+  const [showIntro, setShowIntro] = useState(() => {
+    try { return localStorage.getItem("heritage-marbles-guide-seen") !== "true"; }
+    catch { return true; }
+  });
   aimRef.current = keyboardAim;
 
   const cancelGesture = () => {
@@ -141,7 +171,8 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
   };
 
   const beginTurn = () => {
-    setShowIntro(false);try{localStorage.setItem('heritage-marbles-guide-seen','true');}catch{/* Session guidance still works. */}
+    setShowIntro(false);
+    try { localStorage.setItem("heritage-marbles-guide-seen", "true"); } catch { /* The tip still works for this visit. */ }
     onRoundStart();
     awaitingReadyRef.current = false;
     setAwaitingReady(false);
@@ -164,9 +195,10 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
   }, []);
 
   useEffect(() => {
-    if (!gameOver || reportedRef.current || !onComplete) return;
+    if (!gameOver || reportedRef.current) return;
     reportedRef.current = true;
-    onComplete({ scores });
+    session.record(session.mode === "solo" ? scores[0] : Math.max(...scores), difficulty);
+    onComplete?.({ scores });
   }, [gameOver, onComplete, scores]);
 
   const syncPlayer = (player: Player) => {
@@ -201,7 +233,7 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
     setPaused(false);
     setTimeLeft(turnSeconds);
     setCaptureFeedback(null);
-    setKeyboardAim(-90);
+    setKeyboardAim(openingAim(marblesRef.current));
     setKeyboardPower(75);
     syncPlayer(0);
     setMessage(() => () => t("{0} starts. Drag the shooter backwards and release.", playerLabel(0)));
@@ -256,7 +288,7 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
     pausedRef.current = nextPaused;
     setPaused(nextPaused);
     cancelGesture();
-    setMessage(() => () => nextPaused
+    setMessage(() => () => !timerEnabled ? t(nextPaused ? "Paused" : "Resume") : nextPaused
         ? t("Game paused. {0} keeps the turn with {1} seconds remaining.", playerLabel(activePlayerRef.current), timeLeft)
         : t("{0} resumes with {1} seconds remaining.", playerLabel(activePlayerRef.current), timeLeft));
   };
@@ -299,17 +331,22 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
       movingRef.current = false;
       setMoving(false);
 
+      if (session.mode === "practice") { session.endPractice(); return; }
       const shot = shotRef.current;
       const player = activePlayerRef.current;
       const result = resolveMarbleTurn(shot, targetRef.current, marblesRef.current, player, Boolean(individualAttempt), shotsRef.current[0], individualAttempt?.shots);
       if (!result) return;
-      totalCapturedRef.current += shot.captured.length;
-      capturesRef.current[player] += shot.captured.length;
+      if (result.count) playArcadeSound("score", !currentMute());
+      totalCapturedRef.current += result.count;
+      capturesRef.current[player] += result.count;
       scoresRef.current[player] += result.points;
       setCaptures([...capturesRef.current]); setScores([...scoresRef.current]);
       const shotTarget = targetRef.current;
       const firstColour = shot.first?.colour;
-      const summary=()=>result.points>0 ? t("Correct hit! {0} {1} captured. +{2} points.",result.count,shotTarget?t(shotTarget):'',result.points) : !firstColour ? t("No contact. 0 points.") : firstColour!==shotTarget ? t("{0} hit first. Target {1}. 0 points.",t(firstColour),shotTarget?t(shotTarget):'') : t("Correct first hit. No {0} captured. 0 points.",shotTarget?t(shotTarget):'');
+      const outcome=()=>result.points>0 ? t("Correct hit! {0} {1} captured. +{2} points.",result.count,shotTarget?t(shotTarget):'',result.points) : !firstColour ? t("No contact. 0 points.") : firstColour!==shotTarget ? t("{0} hit first. Target {1}. 0 points.",t(firstColour),shotTarget?t(shotTarget):'') : t("Correct first hit. No {0} captured. 0 points.",shotTarget?t(shotTarget):'');
+      const summary = () => result.returned
+        ? t("{0} Unscored marbles returned: {1}.", outcome(), result.returned)
+        : outcome();
       setMessage(()=>summary);
       setCaptureFeedback({id:Date.now(),player,text:summary});
       if (captureFeedbackTimerRef.current !== null) window.clearTimeout(captureFeedbackTimerRef.current);
@@ -342,7 +379,9 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
 
     const update = (dt: number) => {
       if (pausedRef.current || awaitingReadyRef.current || !movingRef.current || document.hidden) return;
+      const before = shotRef.current.first;
       const result = advanceMarbles(marblesRef.current, dt, shotRef.current);
+      if (!before && shotRef.current.first) playArcadeSound("strike", !currentMute());
       if (!result.moving) finishTurn();
     };
 
@@ -366,7 +405,8 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
     };
   }, [targetCount, difficulty]);
 
-  const takeShot = (vx: number, vy: number) => {
+  const takeShot = (vx: number, vy: number, computer=false) => {
+    if (session.mode === "solo" && activePlayerRef.current === 1 && !computer) return;
     if (movingRef.current || gameOverRef.current || pausedRef.current || awaitingReadyRef.current || document.hidden || positioningRef.current || !Number.isFinite(vx + vy) || Math.hypot(vx, vy) < .1) return;
     const shooter = marblesRef.current.find((marble) => !marble.target);
     if (!shooter) return;
@@ -385,6 +425,24 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
     setMoving(true);
     setMessage(() => () => t("{0}'s shot is rolling...", playerLabel(activePlayerRef.current)));
   };
+
+  const computerTurn = session.mode === "solo" && activePlayer === 1 && !gameOver;
+  useEffect(() => {
+    if (!computerTurn || moving || paused || !awaitingReady) return;
+    const delay = window.setTimeout(() => {
+      const board = marblesRef.current;
+      const targetBall = board.filter(ball => ball.target && !ball.captured && ball.group === targetRef.current)
+        .sort((a,b) => b.y-a.y)[0];
+      if (!targetBall) return;
+      beginTurn();
+      // Start close to the exposed edge so the computer can attempt a legal shot.
+      positionMarbleOnLine(board, Math.max(160,Math.min(740,targetBall.x)));
+      const shooter = board.find(ball => !ball.target)!;
+      const radians = Math.atan2(targetBall.y - shooter.y,targetBall.x - shooter.x);
+      takeShot(Math.cos(radians)*14,Math.sin(radians)*14,true);
+    }, 900);
+    return () => clearTimeout(delay);
+  }, [computerTurn, moving, paused, awaitingReady]);
 
   const togglePositioning = () => {
     cancelGesture(); positioningRef.current=!positioningRef.current;setPositioning(positioningRef.current);
@@ -464,30 +522,30 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
 
   return (
     <section className="game-layout multiplayer-layout marbles-layout">
-      <details className="game-panel marbles-help">
-        <summary>{t("How to play")}</summary>
+      <aside className="game-panel marbles-help">
         <InstructionSteps
           title={t("Knock marbles out of the ring")}
           objective={individualAttempt ? t("Six shots to knock marbles out. The same layout and level for everyone.") : t("Hit the target colour first, then knock it outside the ring.")}
           steps={[
             individualAttempt ? t("Drag back and release to shoot.") : t("Press I am ready. Drag back and release to shoot."),
             t("Move the shooter left or right along the launch line. Then pull back and release."),
+            t("Wrong first hit scores zero. All unscored marbles return to the ring."),
             t("Hit the target colour first. Capture 1 for 100, 2 for 250, 3 for 450; each extra adds 200."),
-            individualAttempt ? t("45 seconds per shot. Running out of time ends your attempt.") : t("Take one shot each, then pass the device. The next player starts the timer when ready."),
+            individualAttempt ? t(timerEnabled ? "45 seconds per shot. Running out of time ends your attempt." : "Relaxed · No timer") : t("Take one shot each, then pass the device. Relaxed has no time limit. The challenge timer gives each player 30 seconds."),
           ]}
           tip={individualAttempt ? t("Controlled shots are often easier than full power") : t("Blue swirl marble = {0}. Red cross marble = {1}. Controlled shots often work better than maximum power.", playerLabel(0), playerLabel(1))}
         />
 
 
 
-      </details>
+      </aside>
 
       <GamePlayArea className={`marbles-play-area marble-redesign ${awaitingReady ? "is-ready" : ""} ${shots[0] + shots[1] > 0 ? "has-result" : ""}`} aspectRatio={WIDTH/HEIGHT}>
         <div className="marble-hud">
         <PlayerScoreboard individual={Boolean(individualAttempt)} colours={playerColours}
           activePlayer={activePlayer}
           scores={scores}
-          labels={playerNames}
+          labels={session.mode === "solo" ? [t("Player 1"), t("Computer")] : playerNames}
           gameOver={gameOver}
           paused={paused}
           pausedBy={paused ? activePlayer : null}
@@ -500,7 +558,7 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
         <div className="marble-info-row">
           <strong>{gameOver?t('Match complete'):t("{0}'s Turn",playerLabel(activePlayer))}</strong>
           <span>{t('{0} Targets Left',remaining)}</span>
-          <span className="timer-inline">{awaitingReady?t('Ready'):paused?t('Paused'):moving?t('Shot rolling'):timerEnabled?t('{0}s Remaining',timeLeft):t('Timer off')}</span>
+          <span className="timer-inline">{awaitingReady?t('Ready'):paused?t('Paused'):moving?t('Shot rolling'):timerEnabled?t('{0}s Remaining',timeLeft):t('Relaxed')}</span>
         </div>
         <p hidden={awaitingReady} className={`marble-aim-feedback ${!gameOver&&difficulty==='easy'&&aimFeedback.colour?(aimFeedback.colour===target?'is-correct':'is-wrong'):''}`} aria-live="polite">{gameOver?t('Match complete'):moving?t('Wait for the marbles to settle'):positioning?t('Slide along the launch line'):difficulty==='difficult'?t('Direction and power'):aimFeedback.colour?(difficulty==='easy'?t(aimFeedback.colour===target?'Correct Target':'Wrong Colour')+' · ':'')+t('First: {0}',t(aimFeedback.colour)):t('No marble on this path')} {!gameOver&&<span>{t('Power {0}%',aimFeedback.power)}</span>}</p>
         </div>
@@ -518,22 +576,22 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
           <button
             type="button"
             className="mobile-game-control secondary"
-            aria-label={t("Turn timer")} title={t("Turn timer")} aria-pressed={timerEnabled}
+            title={t("Challenge timer")} aria-pressed={timerEnabled}
             disabled={gameOver || competitionMode}
-            onClick={() => toggleTimer(!timerEnabled)}
+            aria-label={t("Challenge timer")} onClick={() => toggleTimer(!timerEnabled)}
           >
             {timerEnabled ? <Timer size={15} aria-hidden="true" /> : <TimerOff size={15} aria-hidden="true" />}
-            <span>{t("Timer")} {t(timerEnabled ? "on" : "off")}</span>
+            <span>{t(timerEnabled ? "Challenge timer" : "Relaxed")}</span>
           </button>
 
           <details className="shot-adjustments"><summary>{t("Adjust shot")}</summary><div className="shot-adjustment-fields">
           <label>
-            <span>{t("Shot direction")} <strong>{keyboardAim}°</strong></span>
-            <input disabled={moving||paused||gameOver||awaitingReady} aria-label={t("Shot direction")} type="range" min={-180} max={180} step={1} value={keyboardAim} onChange={(event) => setKeyboardAim(Number(event.target.value))} />
+            <span>{t("Shot direction")} (°)</span>
+            <ShotStep label={t("Shot direction")} disabled={moving||paused||gameOver||awaitingReady}  min={-180} max={180} step={1} value={keyboardAim} onChange={next => setKeyboardAim(next)} />
           </label>
           <label>
-            <span>{t("Power")} <strong>{keyboardPower}%</strong></span>
-            <input disabled={moving||paused||gameOver||awaitingReady} aria-label={t("Power")} type="range" min={20} max={100} step={5} value={keyboardPower} onChange={(event) => setKeyboardPower(Number(event.target.value))} />
+            <span>{t("Power")} (%)</span>
+            <ShotStep label={t("Power")} disabled={moving||paused||gameOver||awaitingReady}  min={20} max={100} step={5} value={keyboardPower} onChange={next => setKeyboardPower(next)} />
           </label>
           </div></details>
 
@@ -553,22 +611,24 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
             tabIndex={awaitingReady || paused || gameOver ? -1 : 0}
             aria-label={positioning ? t("Marbles positioning. Left/right arrows move the shooter; Enter finishes positioning.") : t("Marbles ring. Tap to aim, then use Shoot marble. Keyboard: arrows to aim and set power, Space to shoot.")}
           />
-          {awaitingReady ? <div className="game-paused-overlay turn-ready-overlay">
+
+          {paused ? <div className="game-paused-overlay"><strong>{t("Paused")}</strong><span>{t("{0} keeps this turn", playerLabel(activePlayer))}</span><button type="button" className="primary-button" onClick={() => togglePause(false)}>{t("Resume turn")}</button></div> : null}
+        </div>
+
+        {awaitingReady && computerTurn && <p role="status">{t("Computer is aiming…")}</p>}
+        {awaitingReady && !computerTurn && <div className="turn-handover">
             <div className="marble-ready-card">
             <span className="marble-ready-player">{playerLabel(activePlayer)}</span>
             <strong className="marble-ready-title">{t('Ready to Play?')}</strong>
-            <p>{t('Pass the device to {0}.',playerLabel(activePlayer))}</p>
-            <p>{t('Your timer starts when you press Ready.')}</p>
+            <p>{shots[0] + shots[1] > 0 ? message() : t('Pass the device to {0}.',playerLabel(activePlayer))}</p>
+            {timerEnabled && <p>{t('Your timer starts when you press Ready.')}</p>}
             {showIntro && <p className="marble-ready-tip">{t('Drag back and release to shoot.')}</p>}
             {canChangeDifficulty && shots[0] + shots[1] === 0 && <div className="ready-level-picker" role="group" aria-label={t("Choose your level")}>
               {(Object.keys(difficultySettings) as Difficulty[]).map(level => <button key={level} type="button" className={difficulty === level ? "is-selected" : ""} aria-pressed={difficulty === level} onClick={() => onDifficultyChange(level)}>{t(difficultySettings[level].label)}</button>)}
             </div>}
             <button type="button" className="primary-button" onClick={beginTurn}>{t("I am ready")}</button>
             </div>
-          </div> : null}
-          {paused ? <div className="game-paused-overlay"><strong>{t("Paused")}</strong><span>{t("{0} keeps this turn", playerLabel(activePlayer))}</span><button type="button" className="primary-button" onClick={() => togglePause(false)}>{t("Resume turn")}</button></div> : null}
-        </div>
-
+        </div>}
         <fieldset hidden={awaitingReady} className="marble-shot-controls" disabled={moving || paused || gameOver || awaitingReady}>
           <legend className="sr-only">{t('Aim, then shoot')}</legend>
           <div className="marble-launch-actions" role="group" aria-label={t('Move shooter')}>
@@ -580,7 +640,7 @@ function MarblesRound({ difficulty, playerNames, competitionMode = false, onComp
           <button type="button" className="primary-button" disabled={positioning} onClick={shootWithControls}>{moving ? t("Shot rolling") : t("Shoot marble")}</button>
           </div>
         </fieldset>
-        <p hidden={shots[0] + shots[1] === 0 && !gameOver} className="marble-result" role="status">{captureFeedback?.text()??message()}</p>
+        <p hidden={awaitingReady || (shots[0] + shots[1] === 0 && !gameOver)} className="marble-result" role="status">{captureFeedback?.text()??message()}</p>
 
         {!competitionMode && <details className="marble-match-menu"><summary>{t('Match options')}</summary><button type="button" className="secondary-button" onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");reset();}}>{t('New match')}</button></details>}
         <p className="control-hint">{individualAttempt ? t("Drag back and release to shoot.") : <>{t("Drag backwards and release, or focus the board and use Arrow keys plus Space. Blue swirl marble is")} {playerLabel(0)} {t("and red cross marble is")} {playerLabel(1)}.</>}</p>

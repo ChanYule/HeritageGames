@@ -18,7 +18,7 @@ export function slingVelocity(dx: number, dy: number) {
   return { x: -dx * scale, y: -dy * scale };
 }
 function addObject(world: SlingWorld, kind: SlingObject["kind"], x: number, y: number, width: number, height: number, mass = 0, angle = 0) {
-  const body = new Body({ mass, shape: new Box(new Vec3(width / 2, height / 2, .3)), position: new Vec3(x, y, 0), linearDamping: .25, angularDamping: .5, sleepSpeedLimit: .08, sleepTimeLimit: .5 });
+  const body = new Body({ mass, shape: new Box(new Vec3(width / 2, height / 2, .3)), position: new Vec3(x, y, 0), linearDamping: .19, angularDamping: .36, sleepSpeedLimit: .08, sleepTimeLimit: .28 });
   body.linearFactor.set(1, 1, 0); body.angularFactor.set(0, 0, 1);
   body.quaternion.setFromAxisAngle(new Vec3(0, 0, 1), angle);
   world.physics.addBody(body);
@@ -39,7 +39,7 @@ function pyramid(world: SlingWorld, x: number, base: number, rows = 3) {
 export function createSlingWorld(level = 0, balls = 3): SlingWorld {
   const physics = new World({ gravity: new Vec3(0, -9.81, 0), allowSleep: true });
   (physics.solver as GSSolver).iterations = 25;
-  physics.defaultContactMaterial.friction = .48; physics.defaultContactMaterial.restitution = .18;
+  physics.defaultContactMaterial.friction = .36; physics.defaultContactMaterial.restitution = .18;
   const w: SlingWorld = { physics, objects: [], ball: null, balls, shots: 0, quiet: 0, elapsed: 0, impacts: 0, breaks: 0, settled: true, resolved: false, score: 0, breakdown: { tins: 0, clear: 0, unused: 0 }, level, effects: [] };
   addObject(w, "platform", 6, .2, 24, .4);
   if (level === 3) {
@@ -88,9 +88,14 @@ export function stepSling(w: SlingWorld, dt: number) {
   for (const o of w.objects) if (o.body.mass && !o.broken && (o.body.position.y < -2 || o.body.position.x < -3 || o.body.position.x > 14)) { o.fallen = o.kind === "tin" || o.fallen; o.broken = true; w.physics.removeBody(o.body); }
   const ball = w.ball;
   if (ball && (Math.abs(ball.position.x) > 15 || ball.position.y < -2 || ball.sleepState === Body.SLEEPING)) { w.physics.removeBody(ball); w.ball = null; }
-  const quiet = w.physics.bodies.every(b => !b.mass || (b.velocity.length() < .1 && b.angularVelocity.length() < .1));
+  // A rolling ball moving away from every remaining body cannot score again.
+  else if (ball && ball.position.y < .65 && Math.abs(ball.velocity.y) < .15 &&
+      w.objects.every(o => o.broken || !o.body.mass || (ball.position.x - o.body.position.x) * ball.velocity.x > 0)) {
+    w.physics.removeBody(ball); w.ball = null;
+  }
+  const quiet = w.physics.bodies.every(b => !b.mass || (b.velocity.length() < .16 && b.angularVelocity.length() < .24));
   w.quiet = quiet ? w.quiet + duration : 0;
-  if (w.elapsed > .5 && w.quiet > .45) {
+  if (w.elapsed > .5 && w.quiet > .2) {
     w.settled = true;
     const tins = w.objects.filter(o => o.kind === "tin"), clear = tins.every(o => o.fallen);
     w.breakdown = { tins: tins.filter(o => o.fallen).length * 100, clear: clear ? 200 : 0, unused: clear ? w.balls * 50 : 0 };

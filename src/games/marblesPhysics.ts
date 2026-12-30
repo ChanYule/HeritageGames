@@ -179,13 +179,37 @@ export function scoreMarbleShot(shot: MarbleShot, target?: MarbleColour) {
   return { count, points, reason: !shot.first ? "No contact" : !valid ? "Wrong colour hit first" : !count ? "No target-colour capture" : "Correct first hit" };
 }
 
+/** Return unscored exits to the nearest free spot inside the ring. */
+function returnToRing(ball: Marble, board: Marble[]) {
+  const limit = MARBLES_RING.radius - ball.radius - 1;
+  const direction = Math.atan2(ball.y - MARBLES_RING.y, ball.x - MARBLES_RING.x);
+  for (let radius = limit; radius > 0; radius -= ball.radius) {
+    const samples = Math.ceil(2 * Math.PI * radius / ball.radius);
+    for (let step = 0; step < samples; step++) {
+      const angle = direction + step * 2 * Math.PI / samples;
+      const x = MARBLES_RING.x + radius * Math.cos(angle);
+      const y = MARBLES_RING.y + radius * Math.sin(angle);
+      if (board.some(other => other.target && !other.captured &&
+          Math.hypot(other.x - x, other.y - y) < other.radius + ball.radius + 1)) continue;
+      Object.assign(ball, { x, y, vx: 0, vy: 0, captured: false });
+      return;
+    }
+  }
+}
+
 /** Bank one settled shot, advance the shared target and alternate exactly once. */
 export function resolveMarbleTurn(shot: MarbleShot, target: MarbleColour | undefined, marbles: Marble[], player: 0 | 1, individual = false, shotsUsed = 0, shotLimit = Infinity) {
   if (!shot.complete || shot.scored) return null;
   shot.scored = true;
   const score = scoreMarbleShot(shot, target);
+  const exits = new Map(shot.captured.map(hit => [hit.id, hit]));
+  const returned = [...exits.values()].filter(hit => !score.points || hit.colour !== target);
+  for (const hit of returned) {
+    const ball = marbles.find(item => item.target && item.id === hit.id);
+    if (ball?.captured) returnToRing(ball, marbles);
+  }
   return {
-    ...score,
+    ...score, returned: returned.length,
     nextTarget: nextMarbleColour(marbles, target, score.points > 0),
     nextPlayer: (individual ? 0 : player === 0 ? 1 : 0) as 0 | 1,
     finished: !marbles.some(m => m.target && !m.captured) || (individual && shotsUsed >= shotLimit),

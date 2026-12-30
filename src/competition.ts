@@ -39,6 +39,8 @@ export type ChallengeRound = {
 };
 export type Challenge = {
   version: 2;
+  challengeTimer?: boolean;
+  period?: string;
   id: string;
   createdAt: string;
   type: ChallengeType;
@@ -350,13 +352,17 @@ export function advanceChallenge(state: Challenge): Challenge {
         status: "player_handover",
       };
 }
-export const restartChallenge = (state: Challenge) =>
-  createChallenge(
+export function restartChallenge(state: Challenge) {
+  const next = createChallenge(
     state.type,
     state.players.map((p) => p.name),
     state.games,
     state.difficulty,
   );
+  if (state.challengeTimer) next.challengeTimer = true;
+  if (state.period) next.period = state.period;
+  return next;
+}
 
 export function overallScores(state: Challenge): OverallScore[] {
   const rows = state.players
@@ -396,7 +402,7 @@ export function overallScores(state: Challenge): OverallScore[] {
   return rows;
 }
 export function challengeSeed(state: Challenge): number {
-  return [...`${state.id}:${state.currentGameIndex}`].reduce(
+  return [...`${state.period ?? state.id}:${state.currentGameIndex}`].reduce(
     (seed, char) => (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0,
     17,
   );
@@ -450,6 +456,10 @@ export function restoreChallenge(value: unknown): Challenge | null {
     value.difficulty,
   );
   state = { ...state, id: value.id, createdAt: value.createdAt };
+  if (value.challengeTimer === true) state.challengeTimer = true;
+  if (typeof value.period === "string" && /^(day|week)-\d{4}-\d{2}-\d{2}$/.test(value.period)) {
+    state.period = value.period;
+  }
   const statuses: ChallengeStatus[] = [
     "lobby",
     "playing",

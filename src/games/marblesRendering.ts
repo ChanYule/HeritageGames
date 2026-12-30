@@ -1,3 +1,4 @@
+import { mosaicBorder } from "./heritageScenery";
 import {t} from '../i18n';
 import {MARBLES_WIDTH as W,MARBLES_HEIGHT as H,MARBLES_RING as R,MARBLES_LAUNCH_LINE as L,MARBLES_MAX_PULL as P,MARBLE_STYLE,type Marble,type MarbleColour,type MarblePrediction} from './marblesPhysics';
 import type {Difficulty} from './mechanics';
@@ -8,6 +9,19 @@ export function drawMarblesBoard(ctx:CanvasRenderingContext2D,marbles:Marble[],v
   ctx.fillStyle='#6c563411';for(let i=0;i<110;i++){ctx.beginPath();ctx.arc((i*83+29)%W,(i*47+61)%H,1+(i%3)*.3,0,Math.PI*2);ctx.fill();}
   ctx.fillStyle='#ffffff20';ctx.beginPath();ctx.arc(R.x,R.y,R.radius,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#71573d';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#fff8ddaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R.x,R.y,R.radius-5,0,Math.PI*2);ctx.stroke();
+  ctx.save();
+  ctx.strokeStyle="#604d391f";
+  ctx.lineWidth=2;
+  for(let i=0;i<=W;i+=150) {
+    ctx.beginPath();
+    ctx.moveTo(i,0);
+    ctx.lineTo(i,H);
+    ctx.moveTo(0,i);
+    ctx.lineTo(W,i);
+    ctx.stroke();
+  }
+  ctx.restore();
+  mosaicBorder(ctx,W,H);
   // Dedicated launch apron and an explicit horizontal positioning rail.
   ctx.fillStyle='#f7f2e45c';ctx.fillRect(0,600,W,H-600);
   ctx.strokeStyle=view.positioning?'#17618d':'#627368';ctx.lineWidth=view.positioning?5:3;

@@ -22,7 +22,9 @@ export class GalaxyEngine {
     this.aliens = [];
     const startX = (C.width - (C.columns - 1) * C.columnGap) / 2;
     for (let row = 0; row < C.rows; row++) for (let column = 0; column < C.columns; column++) {
-      const x = startX + column * C.columnGap, y = C.top + row * C.rowGap;
+      const pattern = (this.wave - 1) % 3;
+      const offset = pattern === 1 ? Math.abs(column - (C.columns-1)/2) * 5 : pattern === 2 ? (column % 2)*18 : 0;
+      const x = startX + column * C.columnGap, y = C.top + row * C.rowGap + offset;
       this.aliens.push({ id: row * C.columns + column, column, row, kind: row < 2 ? "red" : row < 4 ? "green" : "purple", x, y, px: x, py: y, alive: true });
     }
     this.direction = 1; this.descentRemaining = 0; this.shotTimer = this.firingInterval;

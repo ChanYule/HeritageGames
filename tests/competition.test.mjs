@@ -434,3 +434,18 @@ test("champion screen explanation follows the actual tie-break", () => {
     "Equal points and placements. Normalised performance decides the champion.",
   );
 });
+
+test("Scheduled layouts and timer choice survive replay and local restore",()=>{
+  const lobby = c.createChallenge("quick", names(2), ["marbles","pick-up-sticks"]);
+  assert.equal(Boolean(lobby.challengeTimer),false);
+  lobby.period = "day-2026-12-30";
+  lobby.challengeTimer = true;
+  const restarted = c.restartChallenge(lobby);
+  const restored = saved(c.startChallenge(lobby));
+  for (const state of [restarted,restored]) {
+    assert.equal(state.period,lobby.period);
+    assert.equal(state.challengeTimer,true);
+    assert.equal(c.challengeSeed(state),c.challengeSeed(lobby));
+  }
+  assert.notEqual(c.challengeSeed({...lobby,period:"day-2026-12-31"}), c.challengeSeed(lobby));
+});

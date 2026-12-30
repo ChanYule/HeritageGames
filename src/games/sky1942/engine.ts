@@ -5,6 +5,8 @@ import type { Input, Phase, Player, Bullet, Enemy, Boss, Pickup, PickupKind, Par
 export const emptyInput = (): Input => ({ x: 0, y: 0, fire: false, roll: false, target: null });
 export class SkyEngine {
   phase: Phase = "menu";
+  easy = false;
+  largePlane = false;
   player!: Player;
   bullets: Bullet[] = [];
   enemies: Enemy[] = [];
@@ -19,7 +21,7 @@ export class SkyEngine {
   private accumulator = 0;
   constructor(private random: () => number = Math.random, private sound: (name: SoundName) => void = () => {}) { this.reset("menu"); }
   reset(phase: Phase = "playing") {
-    this.player = { x: 240, y: 600, lives: C.lives, loops: C.loops, weapon: 1, cooldown: 0, invincible: 0, roll: 0, shield: 0, muzzle: 0 };
+    this.player = { x: 240, y: 600, lives: this.easy ? 5 : C.lives, loops: C.loops, weapon: 1, cooldown: 0, invincible: 0, roll: 0, shield: 0, muzzle: 0 };
     this.phase = phase; this.score = 0; this.stage = 1; this.kills = 0; this.stageKills = 0;
     this.bullets = []; this.enemies = []; this.pickups = []; this.particles = []; this.boss = null;
     this.elapsed = 0; this.spawnTimer = .6; this.transitionTimer = 0; this.accumulator = 0;
@@ -54,13 +56,13 @@ export class SkyEngine {
     if (!input.fire && !autoFire) p.cooldown = Math.max(0, p.cooldown);
     const needed = C.baseKills + C.killsGrowth * (this.stage - 1);
     if (!this.boss) {
-      this.spawnTimer -= dt;
+      this.spawnTimer -= dt * (this.easy ? .75 : 1);
       if (this.stageKills >= needed) { if (!this.enemies.length && this.spawnTimer <= 0) this.spawnBoss(); }
       else if (this.spawnTimer <= 0 && this.enemies.length <= C.maxEnemies - 5) { this.spawnWave(); this.spawnTimer = Math.max(C.minSpawnInterval, C.baseSpawnInterval - C.spawnIntervalReduction * (this.stage - 1)); }
     }
     for (const e of this.enemies) {
       e.px = e.x; e.py = e.y; e.time += dt;
-      const base = C.enemySpeeds[e.kind] * (1 + C.speedGrowth * Math.min(12, this.stage - 1));
+      const base = C.enemySpeeds[e.kind] * (this.easy ? .6 : 1) * (1 + C.speedGrowth * Math.min(12, this.stage - 1));
       e.y += base * dt * (e.kind === "diver" && e.target === null ? .7 : 1);
       if (e.kind === "zigzag") e.x = clamp(e.origin + Math.sin(e.time * 2.6) * 48, 24, 456);
       if (e.kind === "diver") { if (e.y > 90 && e.target === null) e.target = p.x; if (e.target !== null) e.x += clamp(e.target - e.x, -base * dt, base * dt); }
@@ -68,9 +70,11 @@ export class SkyEngine {
       if (this.stage >= C.enemyFireStage && e.fire <= 0 && e.y > 10 && e.y < p.y - 130 && !e.dead) { this.aim(e.x, e.y + 15); e.fire = C.enemyFireInterval + this.random() * 1.5; }
       if (e.y > 750 && !e.dead) { e.dead = true; this.resolveFormation(e, false); }
     }
-    this.updateBoss(dt);
+    this.updateBoss(dt * (this.easy ? .65 : 1));
     for (const b of this.bullets) {
-      b.px = b.x; b.py = b.y; b.x += b.vx * dt; b.y += b.vy * dt;
+      b.px = b.x; b.py = b.y;
+      const travel = !b.friendly && this.easy ? dt * .55 : dt;
+      b.x += b.vx * travel; b.y += b.vy * travel;
       if (b.friendly) {
         for (const e of this.enemies) if (!e.dead && sweptHit({ x: b.px, y: b.py }, b, { x: e.px, y: e.py }, e, 18)) { b.dead = true; this.destroyEnemy(e); break; }
         const boss = this.boss;
